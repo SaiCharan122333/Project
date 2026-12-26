@@ -32,7 +32,7 @@ export default function BookingForm({ onBook }) {
     e.preventDefault();
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length === 0) onBook(form);
+       if (Object.keys(found).length === 0) onBook({ ...form, id: `TP${Date.now()}` });
   }
 
   return (
