@@ -10,7 +10,7 @@ export default function MyTrip({ trip, onRemove, onClear }) {
   const total = trip.reduce((sum, item) => sum + item.price, 0);
 
   function book(details) {
-    const newBooking = { ...details, id: `TP${Date.now()}`, items: trip, total };
+      const newBooking = { ...details, items: trip, total };
     const saved = JSON.parse(localStorage.getItem("bookings") || "[]");
     localStorage.setItem("bookings", JSON.stringify([...saved, newBooking]));
     setBooking(newBooking);
