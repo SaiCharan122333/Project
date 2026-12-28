@@ -24,6 +24,30 @@ function useCountUp(target) {
   return value;
 }
 
+function Budget({ total }) {
+  const [budget, setBudget] = useState(() => Number(localStorage.getItem("budget")) || 15000);
+  const used = budget > 0 ? Math.min(100, (total / budget) * 100) : 100;
+  const gap = Math.abs(budget - total).toLocaleString("en-IN");
+
+  function change(e) {
+    setBudget(Number(e.target.value));
+    localStorage.setItem("budget", e.target.value);
+  }
+
+  return (
+    <div className="budget">
+      <label>
+        Your budget (₹)
+        <input type="number" min="1" value={budget} onChange={change} />
+      </label>
+      <div className="bar">
+        <div className={total > budget ? "over" : ""} style={{ width: `${used}%` }} />
+      </div>
+      <p>{total > budget ? `Over budget by ₹${gap}` : `₹${gap} left`}</p>
+    </div>
+  );
+}
+
 export default function MyTrip({ trip, onRemove, onClear }) {
   const [booking, setBooking] = useState(null);
   const [leaving, setLeaving] = useState(null);
@@ -98,6 +122,7 @@ export default function MyTrip({ trip, onRemove, onClear }) {
             ))}
           </ul>
           <h2>Total: ₹{shownTotal.toLocaleString("en-IN")}</h2>
+          <Budget total={total} />
           <BookingForm onBook={book} />
         </>
       )}

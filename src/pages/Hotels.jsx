@@ -42,6 +42,7 @@ export default function Hotels({ trip, onAdd }) {
           const total = h.price * nights;
           return (
             <li key={h.id}>
+              <span className="thumb" style={{ "--photo": `url(/photos/${h.city.toLowerCase()}.jpg)` }} />
               <div>
                 <strong>{h.name}</strong>
                 <p>{h.city}, rated {h.rating}, ₹{h.price.toLocaleString("en-IN")} a night</p>

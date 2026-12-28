@@ -11,6 +11,8 @@ const places = [
   { city: "Vijayawada", tag: "River and temples", color: "#5b3a8e" },
 ];
 
+const photo = (city) => `url(/photos/${city.toLowerCase()}.jpg)`;
+
 function CardStack() {
   const [front, setFront] = useState(0);
   const next = () => setFront((i) => (i + 1) % places.length);
@@ -27,7 +29,7 @@ function CardStack() {
         <button
           key={p.city}
           className="card"
-          style={{ "--pos": (i - front + places.length) % places.length, background: p.color }}
+          style={{ "--pos": (i - front + places.length) % places.length, "--c": p.color, "--photo": photo(p.city) }}
           onClick={next}
         >
           <strong>{p.city}</strong>
@@ -61,7 +63,7 @@ function Rail() {
           <button
             key={p.city}
             className={i === active ? "tag open" : "tag"}
-            style={{ "--c": p.color }}
+            style={{ "--c": p.color, "--photo": photo(p.city) }}
             onMouseEnter={() => setActive(i)}
             onFocus={() => setActive(i)}
             onClick={() => navigate(`/flights?to=${p.city}`)}

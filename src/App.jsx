@@ -5,7 +5,9 @@ import Hotels from "./pages/Hotels";
 import Cabs from "./pages/Cabs";
 import MyTrip from "./pages/MyTrip";
 import Home from "./pages/Home";
+import Bookings from "./pages/Bookings";
 import "./App.css";
+import "./theme.css";
 
 const links = [
   ["/", "Home"],
@@ -13,6 +15,7 @@ const links = [
   ["/hotels", "Hotels"],
   ["/cabs", "Cabs"],
   ["/trip", "My Trip"],
+  ["/bookings", "Bookings"],
 ];
 
 export default function App() {
@@ -48,6 +51,14 @@ export default function App() {
     setTrip([]);
   }
 
+  // Dark mode, remembered in the browser
+  const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "light");
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("theme", theme);
+  }, [theme]);
+
   return (
     <BrowserRouter>
       <nav>
@@ -59,6 +70,13 @@ export default function App() {
             )}
           </NavLink>
         ))}
+        <button
+          className="theme-toggle"
+          aria-label="Switch dark mode"
+          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+        >
+          {theme === "light" ? "🌙" : "☀️"}
+        </button>
       </nav>
       <main>
         <Routes>
@@ -70,6 +88,7 @@ export default function App() {
             path="/trip"
             element={<MyTrip trip={trip} onRemove={removeFromTrip} onClear={clearTrip} />}
           />
+          <Route path="/bookings" element={<Bookings />} />
         </Routes>
       </main>
       {toast && <div className="toast" role="status">{toast}</div>}

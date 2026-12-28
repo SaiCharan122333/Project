@@ -1,0 +1,33 @@
+/* Change these colours to restyle the whole site */
+:root { --bg: #fff7f2; --card: #ffffff; --ink: #1d1b3a; --accent: #e8502f; --pop: #0f7c80; --btn: #1d1b3a; --line: #d9d3e8; }
+:root[data-theme="dark"] { --bg: #0e0f21; --card: #1b1d38; --ink: #efedff; --accent: #ff8a6b; --pop: #55d6c9; --btn: #4a4fb0; --line: #3a3d66; color-scheme: dark; }
+:root { color: var(--ink); background: var(--bg); }
+
+/* Background: soft sunset by day, stars by night */
+body { min-height: 100vh; background: radial-gradient(circle at 8% 12%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 42%), radial-gradient(circle at 92% 40%, color-mix(in srgb, var(--pop) 24%, transparent), transparent 45%); background-attachment: fixed; }
+:root[data-theme="dark"] body { background: radial-gradient(#fff7 1px, transparent 1.5px) 0 0 / 90px 70px, radial-gradient(#fff4 1px, transparent 1.5px) 40px 30px / 60px 110px, radial-gradient(circle at 92% 30%, #55d6c930, transparent 45%); }
+
+nav { background: #1d1b3a; }
+nav a.active { background: var(--accent); color: #fff; }
+.badge { background: var(--accent); color: #fff; }
+nav a.active .badge { background: #fff; color: #1d1b3a; }
+.theme-toggle { margin-left: auto; border: 0; background: none; font-size: 1.3rem; cursor: pointer; }
+.button, .results button, .booking button, .toast { background: var(--btn); color: #fff; }
+.results button:disabled { background: #8b89a3; }
+.results li, .step { background: var(--card); color: var(--ink); }
+.step, .track, .filters select, .filters input, .booking input { border-color: var(--line); }
+.filters select, .filters input, .booking input, .budget input { background: var(--card); color: var(--ink); }
+.results li:hover { border-left-color: var(--accent); }
+.step.done { background: color-mix(in srgb, var(--pop) 18%, var(--card)); border-color: var(--pop); }
+.banner em, .hero em, .error { color: var(--accent); }
+
+/* Photos, with the card colour showing if a photo is missing */
+.card, .tag span { background: linear-gradient(transparent 35%, #000a), var(--photo) center / cover, var(--c); }
+.hotels li::before { content: none; }
+.thumb { width: 76px; height: 76px; border-radius: 10px; background: var(--photo) center / cover, var(--pop); }
+
+/* Budget bar */
+.budget input { width: 120px; margin-left: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.bar { height: 12px; margin-top: 10px; overflow: hidden; background: var(--line); border-radius: 99px; }
+.bar div { height: 100%; background: var(--pop); transition: width 0.6s; }
+.bar div.over { background: var(--accent); }
