@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { hotels } from "../data/hotelData";
+import Banner from "./Banner";
 import "./search.css";
 
 const cities = [...new Set(hotels.map((h) => h.city))];
@@ -12,7 +13,7 @@ export default function Hotels({ trip, onAdd }) {
 
   return (
     <>
-      <h1>Hotels</h1>
+      <Banner title="Pick your" accent="hotel." icon="🏨" />
 
       <div className="filters">
         <label>
@@ -35,7 +36,7 @@ export default function Hotels({ trip, onAdd }) {
         </label>
       </div>
 
-      <ul className="results">
+      <ul className="results hotels">
         {results.map((h) => {
           const added = trip.some((item) => item.id === h.id);
           const total = h.price * nights;

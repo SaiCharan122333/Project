@@ -24,7 +24,17 @@ export default function App() {
     localStorage.setItem("trip", JSON.stringify(trip));
   }, [trip]);
 
+  // Small pop-up message after adding something
+  const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(""), 2000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
   function addToTrip(item) {
+    setToast(`Added: ${item.title}`);
     setTrip((current) =>
       current.some((x) => x.id === item.id) ? current : [...current, item]
     );
@@ -44,7 +54,9 @@ export default function App() {
         {links.map(([path, label]) => (
           <NavLink key={path} to={path} end>
             {label}
-            {path === "/trip" && trip.length > 0 && ` (${trip.length})`}
+            {path === "/trip" && trip.length > 0 && (
+              <span key={trip.length} className="badge">{trip.length}</span>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -60,6 +72,7 @@ export default function App() {
           />
         </Routes>
       </main>
+      {toast && <div className="toast" role="status">{toast}</div>}
     </BrowserRouter>
   );
 }

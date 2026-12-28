@@ -56,3 +56,42 @@ main h1, .filters, .results li { animation: fadeUp 0.45s ease backwards; }
 .results button:active, .booking button:active, .button:active { transform: scale(0.95); }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Page banners */
+.banner h1 { margin: 0; font-size: clamp(2rem, 6vw, 3rem); }
+.banner em { color: #9d2a3c; font-family: Georgia, serif; }
+.track { position: relative; height: 40px; margin: 4px 0 20px; border-bottom: 3px dashed #b8c4d6; }
+.track span { position: absolute; bottom: 2px; left: 0; font-size: 26px; animation: travel 7s linear infinite; }
+@keyframes travel { to { left: calc(100% - 34px); } }
+
+/* Result cards */
+.results li { border-left: 6px solid transparent; transition: transform 0.25s, box-shadow 0.25s, opacity 0.25s, border-color 0.25s; }
+.results li:hover { border-left-color: #fca311; }
+.results li > div { flex: 1; }
+.results li:nth-child(2) { animation-delay: 0.08s; }
+.results li:nth-child(3) { animation-delay: 0.16s; }
+.results li:nth-child(n + 4) { animation-delay: 0.24s; }
+.results li::before { font-size: 28px; transition: transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.flights li::before { content: "✈️"; }
+.hotels li::before { content: "🏨"; }
+.cabs li::before { content: "🚕"; }
+.flights li:hover::before { transform: translate(10px, -8px) rotate(-12deg); }
+.hotels li:hover::before { transform: scale(1.4) rotate(-6deg); }
+.cabs li:hover::before { transform: translateX(16px); }
+.results li.leaving { transform: translateX(80px); opacity: 0; }
+
+/* Trip steps, pop-ups and celebration */
+.steps { display: flex; gap: 8px; margin-bottom: 20px; }
+.step { flex: 1; display: grid; justify-items: center; gap: 4px; padding: 12px 4px; text-align: center; color: #14213d; text-decoration: none; background: #fff; border: 2px dashed #b8c4d6; border-radius: 12px; transition: transform 0.2s; }
+.step:hover { transform: translateY(-4px); }
+.step span { font-size: 26px; }
+.step.done { background: #e6f4ec; border: 2px solid #2f6b4f; animation: pop 0.5s; }
+.badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 4px; border-radius: 99px; background: #fca311; color: #14213d; font-size: 0.8rem; font-weight: 700; text-align: center; animation: pop 0.4s; }
+nav a.active .badge { background: #14213d; color: #fff; }
+.toast { position: fixed; left: 0; right: 0; bottom: 24px; z-index: 20; width: fit-content; max-width: 85vw; margin: 0 auto; padding: 12px 20px; background: #14213d; color: #fff; border-radius: 99px; box-shadow: 0 8px 20px #0004; animation: fadeUp 0.3s; }
+.confirmed { text-align: center; }
+.party span { display: inline-block; margin: 0 8px; font-size: 40px; animation: float 1.6s ease-in-out calc(var(--i) * 0.15s) infinite; }
+.error { animation: shake 0.3s; }
+@keyframes pop { 50% { transform: scale(1.15); } }
+@keyframes float { 50% { transform: translateY(-16px); } }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }

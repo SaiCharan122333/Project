@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cabs, BASE_FARE } from "../data/cabData";
+import Banner from "./Banner";
 import "./search.css";
 
 export default function Cabs({ trip, onAdd }) {
@@ -12,7 +13,7 @@ export default function Cabs({ trip, onAdd }) {
 
   return (
     <>
-      <h1>Cabs</h1>
+      <Banner title="Pick your" accent="cab." icon="🚕" />
 
       <div className="filters">
         <label>
@@ -32,7 +33,7 @@ export default function Cabs({ trip, onAdd }) {
       {!ready && <p>Enter pickup, drop and distance to see fares.</p>}
 
       {ready && (
-        <ul className="results">
+        <ul className="results cabs">
           {cabs.map((cab) => {
             const fare = Math.round(BASE_FARE + cab.rate * Number(km));
             const id = `${cab.id}-${pickup}-${drop}-${km}`;

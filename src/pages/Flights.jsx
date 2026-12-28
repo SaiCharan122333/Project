@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { flights } from "../data/flightData";
+import Banner from "./Banner";
 import "./search.css";
 
 // Each city once, for the dropdowns
@@ -19,7 +20,7 @@ export default function Flights({ trip, onAdd }) {
 
   return (
     <>
-      <h1>Flights</h1>
+      <Banner title="Pick your" accent="flight." icon="✈️" />
 
       <div className="filters">
         <label>
@@ -51,7 +52,7 @@ export default function Flights({ trip, onAdd }) {
 
       {results.length === 0 && <p>No flights on this route. Try another city.</p>}
 
-      <ul className="results">
+      <ul className="results flights">
         {results.map((f) => {
           const added = trip.some((item) => item.id === f.id);
           const title = `${f.from} to ${f.to}`;
