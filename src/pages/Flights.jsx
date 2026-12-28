@@ -13,14 +13,26 @@ export default function Flights({ trip, onAdd }) {
   const [params] = useSearchParams();
   const [to, setTo] = useState(params.get("to") || "");
   const [order, setOrder] = useState("low");
+  const [query, setQuery] = useState("");
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
 
   const results = flights
     .filter((f) => (!from || f.from === from) && (!to || f.to === to))
+    .filter((f) => words.every((w) => `${f.from} ${f.to} ${f.airline}`.toLowerCase().includes(w)))
     .sort((a, b) => (order === "low" ? a.price - b.price : b.price - a.price));
 
   return (
     <>
       <Banner title="Pick your" accent="flight." icon="✈️" />
+
+      <input
+        className="searchbar"
+        type="search"
+        aria-label="Search flights"
+        placeholder="🔍 Search city or airline, e.g. Delhi IndiGo"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
 
       <div className="filters">
         <label>
@@ -50,7 +62,7 @@ export default function Flights({ trip, onAdd }) {
         </label>
       </div>
 
-      {results.length === 0 && <p>No flights on this route. Try another city.</p>}
+      {results.length === 0 && <p>No flights match. Try another city or airline.</p>}
 
       <ul className="results flights">
         {results.map((f) => {

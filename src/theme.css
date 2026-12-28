@@ -31,3 +31,19 @@ nav a.active .badge { background: #fff; color: #1d1b3a; }
 .bar { height: 12px; margin-top: 10px; overflow: hidden; background: var(--line); border-radius: 99px; }
 .bar div { height: 100%; background: var(--pop); transition: width 0.6s; }
 .bar div.over { background: var(--accent); }
+
+/* Flight search bar */
+.searchbar { box-sizing: border-box; width: 100%; margin-bottom: 16px; padding: 14px 20px; border: 2px solid var(--line); border-radius: 99px; background: var(--card); color: var(--ink); font: inherit; }
+.searchbar:focus { outline: none; border-color: var(--accent); }
+
+/* Wider hotel rows with clear columns */
+main:has(.hotels) { max-width: 1100px; }
+.hotels li { display: grid; grid-template-columns: 76px minmax(160px, 1fr) 90px 120px 140px auto; align-items: center; gap: 20px; }
+.hotels .stat { text-align: center; }
+.hotels .stat small { display: block; font-size: 0.8rem; opacity: 0.7; }
+.hotels .stat strong { font-size: 1.25rem; }
+@media (max-width: 850px) {
+  .hotels li { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .hotels .thumb, .hotels .name, .hotels button { grid-column: 1 / -1; }
+  .hotels .thumb { width: 100%; height: 130px; }
+}

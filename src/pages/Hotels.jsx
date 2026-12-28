@@ -4,6 +4,7 @@ import Banner from "./Banner";
 import "./search.css";
 
 const cities = [...new Set(hotels.map((h) => h.city))];
+const rupees = (amount) => `₹${amount.toLocaleString("en-IN")}`;
 
 export default function Hotels({ trip, onAdd }) {
   const [city, setCity] = useState("");
@@ -43,11 +44,22 @@ export default function Hotels({ trip, onAdd }) {
           return (
             <li key={h.id}>
               <span className="thumb" style={{ "--photo": `url(/photos/${h.city.toLowerCase()}.jpg)` }} />
-              <div>
+              <div className="name">
                 <strong>{h.name}</strong>
-                <p>{h.city}, rated {h.rating}, ₹{h.price.toLocaleString("en-IN")} a night</p>
+                <p>{h.city}</p>
               </div>
-              <span>₹{total.toLocaleString("en-IN")}</span>
+              <div className="stat">
+                <small>Rating</small>
+                <strong>★ {h.rating.toFixed(1)}</strong>
+              </div>
+              <div className="stat">
+                <small>Per night</small>
+                <strong>{rupees(h.price)}</strong>
+              </div>
+              <div className="stat">
+                <small>Total, nights: {nights}</small>
+                <strong>{rupees(total)}</strong>
+              </div>
               <button
                 disabled={added}
                 onClick={() =>
