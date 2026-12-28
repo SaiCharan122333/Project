@@ -12,7 +12,10 @@ const fields = [
 ];
 
 export default function BookingForm({ onBook }) {
-  const [form, setForm] = useState({ name: "", email: "", phone: "", date: "" });
+  const [form, setForm] = useState(() => {
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    return { name: user?.name || "", email: user?.email || "", phone: "", date: "" };
+  });
   const [errors, setErrors] = useState({});
 
   function handleChange(e) {

@@ -6,6 +6,7 @@ import Cabs from "./pages/Cabs";
 import MyTrip from "./pages/MyTrip";
 import Home from "./pages/Home";
 import Bookings from "./pages/Bookings";
+import SignIn from "./pages/SignIn";
 import "./App.css";
 import "./theme.css";
 
@@ -51,6 +52,19 @@ export default function App() {
     setTrip([]);
   }
 
+  // Who is signed in, remembered in the browser
+  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("user") || "null"));
+
+  function signIn(details) {
+    localStorage.setItem("user", JSON.stringify(details));
+    setUser(details);
+  }
+
+  function signOut() {
+    localStorage.removeItem("user");
+    setUser(null);
+  }
+
   // Dark mode, remembered in the browser
   const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "light");
 
@@ -70,6 +84,11 @@ export default function App() {
             )}
           </NavLink>
         ))}
+        {user ? (
+          <button className="signout" onClick={signOut}>Sign out, {user.name.split(" ")[0]}</button>
+        ) : (
+          <NavLink to="/signin">Sign in</NavLink>
+        )}
         <button
           className="theme-toggle"
           aria-label="Switch dark mode"
@@ -89,6 +108,7 @@ export default function App() {
             element={<MyTrip trip={trip} onRemove={removeFromTrip} onClear={clearTrip} />}
           />
           <Route path="/bookings" element={<Bookings />} />
+          <Route path="/signin" element={<SignIn onSignIn={signIn} />} />
         </Routes>
       </main>
       {toast && <div className="toast" role="status">{toast}</div>}
