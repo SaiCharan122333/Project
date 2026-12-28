@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { flights } from "../data/flightData";
 import "./search.css";
 
@@ -8,7 +9,8 @@ const destinations = [...new Set(flights.map((f) => f.to))];
 
 export default function Flights({ trip, onAdd }) {
   const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [params] = useSearchParams();
+  const [to, setTo] = useState(params.get("to") || "");
   const [order, setOrder] = useState("low");
 
   const results = flights

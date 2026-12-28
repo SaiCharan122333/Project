@@ -49,3 +49,10 @@ main {
   .filters label { width: 100%; }
   .results li { flex-direction: column; align-items: stretch; }
 }
+/* Small animations on every page */
+main h1, .filters, .results li { animation: fadeUp 0.45s ease backwards; }
+.results li { transition: transform 0.2s, box-shadow 0.2s; }
+.results li:hover { transform: translateY(-3px); box-shadow: 0 10px 22px #14213d22; }
+.results button:active, .booking button:active, .button:active { transform: scale(0.95); }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

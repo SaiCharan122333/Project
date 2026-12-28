@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, NavLink, Link } from "react-router";
+import { BrowserRouter, Routes, Route, NavLink } from "react-router";
 import Flights from "./pages/Flights";
 import Hotels from "./pages/Hotels";
 import Cabs from "./pages/Cabs";
 import MyTrip from "./pages/MyTrip";
+import Home from "./pages/Home";
 import "./App.css";
 
 const links = [
@@ -13,16 +14,6 @@ const links = [
   ["/cabs", "Cabs"],
   ["/trip", "My Trip"],
 ];
-
-function Home() {
-  return (
-    <>
-      <h1>Plan your whole trip in one place</h1>
-      <p>Pick a flight, a hotel and a cab, then see the total cost.</p>
-      <Link className="button" to="/flights">Search flights</Link>
-    </>
-  );
-}
 
 export default function App() {
   // Start with the trip saved in the browser, or an empty one
