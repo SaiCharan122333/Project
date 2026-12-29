@@ -9,6 +9,7 @@ import Bookings from "./pages/Bookings";
 import SignIn from "./pages/SignIn";
 import "./App.css";
 import "./theme.css";
+import "./glass.css";
 
 const links = [
   ["/", "Home"],
@@ -51,6 +52,19 @@ export default function App() {
   function clearTrip() {
     setTrip([]);
   }
+
+  // Move the glass highlight with the mouse
+  useEffect(() => {
+    function shine(e) {
+      const el = e.target.closest?.(".banner, .results li, .step, .booking, .signin, .window");
+      if (!el) return;
+      const box = el.getBoundingClientRect();
+      el.style.setProperty("--mx", `${e.clientX - box.left}px`);
+      el.style.setProperty("--my", `${e.clientY - box.top}px`);
+    }
+    window.addEventListener("pointermove", shine);
+    return () => window.removeEventListener("pointermove", shine);
+  }, []);
 
   // Who is signed in, remembered in the browser
   const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("user") || "null"));
