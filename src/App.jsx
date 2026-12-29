@@ -10,6 +10,8 @@ import SignIn from "./pages/SignIn";
 import "./App.css";
 import "./theme.css";
 import "./glass.css";
+import "./polish.css";
+import { RouteDetails, NotFound, Footer } from "./pages/Extras";
 
 const links = [
   ["/", "Home"],
@@ -39,7 +41,7 @@ export default function App() {
   }, [toast]);
 
   function addToTrip(item) {
-    setToast(`Added: ${item.title}`);
+    setToast(`✓ Added to My Trip: ${item.title}`);
     setTrip((current) =>
       current.some((x) => x.id === item.id) ? current : [...current, item]
     );
@@ -80,15 +82,20 @@ export default function App() {
   }
 
   // Dark mode, remembered in the browser
-  const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "light");
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+  );
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("theme", theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0a0c20" : "#e4eaff");
   }, [theme]);
 
   return (
     <BrowserRouter>
+      <RouteDetails />
+      <a className="skip" href="#main">Skip to content</a>
       <nav>
         {links.map(([path, label]) => (
           <NavLink key={path} to={path} end>
@@ -105,13 +112,13 @@ export default function App() {
         )}
         <button
           className="theme-toggle"
-          aria-label="Switch dark mode"
+          aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
           onClick={() => setTheme(theme === "light" ? "dark" : "light")}
         >
           {theme === "light" ? "🌙" : "☀️"}
         </button>
       </nav>
-      <main>
+      <main id="main">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/flights" element={<Flights trip={trip} onAdd={addToTrip} />} />
@@ -123,8 +130,10 @@ export default function App() {
           />
           <Route path="/bookings" element={<Bookings />} />
           <Route path="/signin" element={<SignIn onSignIn={signIn} />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
+      <Footer />
       {toast && <div className="toast" role="status">{toast}</div>}
     </BrowserRouter>
   );

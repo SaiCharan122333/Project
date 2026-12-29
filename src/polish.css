@@ -1,0 +1,29 @@
+/* Little details: type, focus, motion and small screens */
+:root { --display: "Bricolage Grotesque", "Segoe UI Variable", system-ui, sans-serif; accent-color: var(--btn); scrollbar-color: var(--btn) transparent; }
+html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+h1, h2, h3, .brand, .card strong { font-family: var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+h1 { line-height: 1.05; }
+p { line-height: 1.55; text-wrap: pretty; }
+.banner em, .hero em { color: inherit; font-style: normal; }
+.results li > span, .stat strong, .budget p, h2 { font-variant-numeric: tabular-nums; }
+::selection { background: var(--btn); color: #fff; }
+:focus-visible { outline: 3px solid var(--pop); outline-offset: 3px; }
+button:disabled { cursor: not-allowed; }
+.button, .results button, .step, nav a { transition: transform 0.15s, background-color 0.2s, box-shadow 0.2s; }
+button:not(:disabled, .card, .tag):active, .button:active { transform: scale(0.96); }
+[aria-invalid="true"] { border-color: var(--accent) !important; }
+
+/* One calm entrance per page instead of many */
+main h1, .filters, .results li { animation: none; }
+.banner { animation: rise 0.5s ease backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+.skip { position: absolute; left: -999px; z-index: 40; padding: 10px 16px; color: #fff; background: var(--btn); border-radius: 99px; }
+.skip:focus { top: 16px; left: 16px; }
+footer { max-width: 900px; margin: 0 auto; padding: 8px 24px 32px; text-align: center; font-size: 0.9rem; opacity: 0.8; }
+footer a { color: inherit; }
+@media (max-width: 700px) {
+  nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  nav a, .signout { flex: none; white-space: nowrap; }
+  .mapbox { height: 300px; }
+}

@@ -64,8 +64,8 @@ export default function SignIn({ onSignIn }) {
         <h1>Plan your whole trip in one go</h1>
         <p>Sign in and we’ll fill in your booking details for you.</p>
         <form onSubmit={submit} noValidate>
-          <input name="name" aria-label="Your name" placeholder="Your name" value={form.name} onChange={change} />
-          <input name="email" type="email" aria-label="Email address" placeholder="Enter your email address" value={form.email} onChange={change} />
+          <input name="name" aria-label="Your name" placeholder="Your name" autoComplete="name" value={form.name} onChange={change} />
+          <input name="email" type="email" aria-label="Email address" placeholder="Enter your email address" autoComplete="email" value={form.email} onChange={change} />
           {error && <span className="error">{error}</span>}
           <button className="button" type="submit">Get started</button>
         </form>

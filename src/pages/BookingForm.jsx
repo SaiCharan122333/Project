@@ -5,9 +5,9 @@ import "./BookingForm.css";
 const today = new Date().toLocaleDateString("en-CA");
 
 const fields = [
-  { name: "name", label: "Full name", type: "text" },
-  { name: "email", label: "Email", type: "email" },
-  { name: "phone", label: "Mobile number", type: "tel" },
+  { name: "name", label: "Full name", type: "text", autoComplete: "name" },
+  { name: "email", label: "Email", type: "email", autoComplete: "email" },
+  { name: "phone", label: "Mobile number", type: "tel", autoComplete: "tel-national" },
   { name: "date", label: "Travel date", type: "date" },
 ];
 
@@ -46,6 +46,8 @@ export default function BookingForm({ onBook }) {
           {field.label}
           <input
             name={field.name}
+            autoComplete={field.autoComplete}
+            aria-invalid={Boolean(errors[field.name])}
             type={field.type}
             min={field.type === "date" ? today : undefined}
             value={form[field.name]}
