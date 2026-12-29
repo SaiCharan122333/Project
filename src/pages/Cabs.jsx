@@ -1,15 +1,84 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import L from "leaflet";
 import { cabs, BASE_FARE } from "../data/cabData";
 import Banner from "./Banner";
+import MapView from "./MapView";
+import { pin } from "./mapPin";
 import "./search.css";
 
-export default function Cabs({ trip, onAdd }) {
-  const [pickup, setPickup] = useState("");
-  const [drop, setDrop] = useState("");
-  const [km, setKm] = useState("");
+const cities = {
+  Vijayawada: [16.5062, 80.648],
+  Hyderabad: [17.385, 78.4867],
+  Bengaluru: [12.9716, 77.5946],
+  Mumbai: [19.076, 72.8777],
+  Delhi: [28.6139, 77.209],
+};
 
-  // Show fares only after all three boxes are filled
-  const ready = pickup.trim() !== "" && drop.trim() !== "" && Number(km) > 0;
+export default function Cabs({ trip, onAdd }) {
+  const [city, setCity] = useState("Vijayawada");
+  const [points, setPoints] = useState([]);
+  const [ride, setRide] = useState(null);
+  const [progress, setProgress] = useState(0);
+  const [pickup, drop] = points;
+
+  // Straight-line distance plus 30% as a road estimate
+  const km = drop ? Math.max(1, Math.round((L.latLng(pickup).distanceTo(drop) / 1000) * 13) / 10) : 0;
+
+  const draw = useCallback(
+    (map) => {
+      const layer = L.layerGroup().addTo(map);
+      const [from, to] = points;
+      let frame;
+
+      // First tap sets the pickup, second tap sets the drop
+      const tap = (e) => {
+        if (!ride) setPoints((p) => (p.length === 1 ? [p[0], e.latlng] : [e.latlng]));
+      };
+      map.on("click", tap);
+
+      if (from) L.marker(from, { icon: pin("Pickup") }).addTo(layer);
+      if (to) {
+        L.marker(to, { icon: pin("Drop", "drop") }).addTo(layer);
+        L.polyline([from, to], { color: "#0a6fe8", weight: 5, dashArray: "8 10" }).addTo(layer);
+        map.fitBounds([from, to], { padding: [60, 60] });
+      }
+      if (ride) {
+        const car = L.marker(from, { icon: pin("🚕", "car") }).addTo(layer);
+        let start;
+        const step = (now) => {
+          start ??= now;
+          const t = Math.min((now - start) / 9000, 1);
+          car.setLatLng([from.lat + (to.lat - from.lat) * t, from.lng + (to.lng - from.lng) * t]);
+          setProgress(t);
+          if (t < 1) frame = requestAnimationFrame(step);
+        };
+        frame = requestAnimationFrame(step);
+      }
+
+      return () => {
+        cancelAnimationFrame(frame);
+        map.off("click", tap);
+        layer.remove();
+      };
+    },
+    [points, ride]
+  );
+
+  function reset() {
+    setPoints([]);
+    setRide(null);
+    setProgress(0);
+  }
+
+  function book(cab, fare) {
+    const id = `${cab.id}-${pickup.lat.toFixed(4)}-${drop.lat.toFixed(4)}`;
+    onAdd({ id, type: "Cab", title: `${cab.name} cab, ${km} km in ${city}`, price: fare });
+    setRide(cab);
+  }
+
+  let hint = "Tap the map to set your pickup.";
+  if (pickup) hint = "Now tap your drop point.";
+  if (drop) hint = `About ${km} km by road (estimate).`;
 
   return (
     <>
@@ -17,27 +86,32 @@ export default function Cabs({ trip, onAdd }) {
 
       <div className="filters">
         <label>
-          Pickup
-          <input value={pickup} onChange={(e) => setPickup(e.target.value)} />
+          City
+          <select value={city} onChange={(e) => { setCity(e.target.value); reset(); }}>
+            {Object.keys(cities).map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
         </label>
-        <label>
-          Drop
-          <input value={drop} onChange={(e) => setDrop(e.target.value)} />
-        </label>
-        <label>
-          Distance (km)
-          <input type="number" min="1" value={km} onChange={(e) => setKm(e.target.value)} />
-        </label>
+        <button className="button" onClick={reset}>New ride</button>
       </div>
 
-      {!ready && <p>Enter pickup, drop and distance to see fares.</p>}
+      <p>{hint}</p>
+      <MapView center={cities[city]} zoom={12} draw={draw} />
 
-      {ready && (
+      {ride && (
+        <div className="budget ride">
+          <strong>{progress < 1 ? `Your ${ride.name} is on the way` : "You have arrived"}</strong>
+          <p>Demo OTP: {1000 + (Math.round(km * 791) % 9000)}</p>
+          <div className="bar"><div style={{ width: `${progress * 100}%` }} /></div>
+        </div>
+      )}
+
+      {drop && !ride && (
         <ul className="results cabs">
           {cabs.map((cab) => {
-            const fare = Math.round(BASE_FARE + cab.rate * Number(km));
-            const id = `${cab.id}-${pickup}-${drop}-${km}`;
-            const added = trip.some((item) => item.id === id);
+            const fare = Math.round(BASE_FARE + cab.rate * km);
+            const added = trip.some((item) => item.id === `${cab.id}-${pickup.lat.toFixed(4)}-${drop.lat.toFixed(4)}`);
             return (
               <li key={cab.id}>
                 <div>
@@ -45,14 +119,7 @@ export default function Cabs({ trip, onAdd }) {
                   <p>{cab.seats} seats, ₹{cab.rate} per km</p>
                 </div>
                 <span>₹{fare.toLocaleString("en-IN")}</span>
-                <button
-                  disabled={added}
-                  onClick={() =>
-                    onAdd({ id, type: "Cab", title: `${cab.name}: ${pickup} to ${drop}`, price: fare })
-                  }
-                >
-                  {added ? "Added" : "Add to trip"}
-                </button>
+                <button disabled={added} onClick={() => book(cab, fare)}>{added ? "Booked" : "Book ride"}</button>
               </li>
             );
           })}

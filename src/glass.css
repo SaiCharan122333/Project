@@ -78,3 +78,17 @@ main:has(.skyway) { max-width: 1240px; }
 .skyway > button { margin-bottom: 10px; }
 .skyway iframe { display: block; width: 100%; height: max(82vh, 640px); border: 1px solid var(--edge); border-radius: 26px; box-shadow: 0 12px 32px var(--shade); background: #fff; }
 .skyway iframe:fullscreen { border-radius: 0; }
+
+/* Maps, room picker and ride status */
+.mapbox { position: relative; z-index: 0; height: 380px; margin-bottom: 16px; border: 1px solid var(--edge); border-radius: 26px; box-shadow: 0 12px 32px var(--shade); }
+.pin span { position: absolute; transform: translate(-50%, -100%); padding: 4px 10px; white-space: nowrap; font-weight: 700; color: #fff; background: #0a6fe8; border: 2px solid #fff; border-radius: 99px; box-shadow: 0 4px 10px #0004; }
+.pin.drop span { background: #e8336d; }
+.pin.car span { transform: translate(-50%, -50%); background: none; border: 0; box-shadow: none; font-size: 32px; }
+.rooms, .ride { margin-bottom: 16px; }
+.floor { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+.floor button { padding: 14px 0; font: inherit; color: var(--ink); background: var(--glass-strong); border: 1px solid var(--edge); border-radius: 12px; cursor: pointer; }
+.floor button.on { background: var(--btn); color: #fff; }
+.floor button:disabled { opacity: 0.3; text-decoration: line-through; cursor: default; }
+.filters .button { align-self: end; font: inherit; cursor: pointer; }
+.rooms .button { font: inherit; cursor: pointer; }
+.rooms .button:disabled { opacity: 0.55; cursor: default; }
