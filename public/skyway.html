@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkyWay flight booking demo</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Quicksand,sans-serif;color:#1f2a44;height:100vh;overflow:hidden}
+#map{position:absolute;inset:0;z-index:0}.leaflet-tile-pane{filter:saturate(.75) brightness(1.04)}
+.box{position:absolute;z-index:2;background:#fff;box-shadow:0 12px 36px rgba(31,42,68,.2)}
+#search{top:12px;left:50%;transform:translateX(-50%);width:min(940px,96%);display:flex;gap:10px;align-items:end;padding:12px 16px;border-radius:16px;border-top:6px solid #ffd200}
+#search label{flex:1;min-width:0;font-size:12px;color:#66708a;font-weight:700}
+input,select,button{font:inherit;border-radius:10px;border:1px solid #dde2ee;padding:9px;width:100%;background:#fff;color:inherit}
+button{cursor:pointer;font-weight:700}.go{background:#ffd200;border-color:#ffd200}#search .go{width:auto;padding:10px 22px}
+button:disabled{opacity:.35;cursor:default}
+#panel{right:12px;top:110px;bottom:24px;width:360px;overflow:auto;border-radius:16px;padding:16px;animation:in .4s}
+#panel[hidden],#hud[hidden]{display:none}h2{font-size:18px;margin:0 0 10px}
+.card{display:block;width:100%;text-align:left;margin:8px 0;padding:12px}.card:hover{border-color:#2563eb}
+.row{display:flex;justify-content:space-between;gap:8px;margin:4px 0}.muted{color:#66708a;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{width:auto}.chips .on,.seats .on{background:#2563eb;color:#fff}
+.seats{display:grid;grid-template-columns:repeat(3,1fr) 16px repeat(3,1fr);gap:6px;margin:10px 0}.seats button{padding:8px 0;font-size:11px}
+.pass{border:2px dashed #2563eb;border-radius:14px;padding:14px;margin-bottom:10px}
+.bars{height:40px;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 5px,#111 5px 9px,#fff 9px 11px)}
+#hud{left:12px;bottom:24px;width:min(440px,calc(100% - 400px));padding:12px 16px;border-radius:14px;background:#1f2a44;color:#fff}
+#bar{height:6px;background:#ffd200;border-radius:3px;width:0;margin-top:8px}
+.code{background:#ffd200;border:2px solid #1f2a44;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px}
+.plane{background:none;border:0}.shadow{opacity:.2}
+.flow{stroke-dasharray:2 12;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-14}}@keyframes in{from{opacity:0;translate:30px}}
+@media(max-width:700px){#search{flex-wrap:wrap}#search label{flex:40%}#panel{left:8px;right:8px;width:auto;top:auto;bottom:8px;height:48%}#hud{width:calc(100% - 16px);left:8px;bottom:calc(48% + 16px)}}
+@media(prefers-reduced-motion:reduce){.flow,#panel{animation:none}}
+#cabin{position:fixed;inset:0;z-index:2000;background:#cfd6e6;touch-action:none}#cabin canvas{display:block;cursor:grab}
+.cbar{position:absolute;left:50%;bottom:16px;translate:-50% 0;width:max-content;max-width:96%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;background:#fff;padding:12px;border-radius:14px}.cbar button{width:auto}
+.flying .leaflet-control-layers{display:none}
+.plane-card svg{display:block;margin-bottom:6px}
+#search button{width:auto;white-space:nowrap}h3{font-size:14px;margin:12px 0 4px}
+@media print{body{height:auto;overflow:visible}body>*:not(#panel){display:none!important}#panel{position:static;width:auto;height:auto;overflow:visible;box-shadow:none;animation:none}#panel button{display:none}.pass{break-inside:avoid}.bars{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.pop{position:absolute;width:260px;max-height:62%;overflow:auto;background:#fff;border-radius:14px;padding:14px;box-shadow:0 12px 36px rgba(0,0,0,.35);border-top:6px solid #ffd200}
+.pop[hidden]{display:none}.pop ul{margin:8px 0;padding-left:18px;font-size:13px}.pop button{margin-top:8px}
+.veil{position:absolute;inset:0;background:rgba(15,23,42,.6);display:flex;padding:12px;overflow:auto}
+.sheet{margin:auto;width:min(400px,100%);background:#fff;border-radius:16px;padding:18px}
+.ctop{top:12px;bottom:auto}.cbar .on{background:#1f2a44;color:#fff}.cnote{width:100%;text-align:center}
+@media(max-width:700px){.cbar{width:96%;padding:8px;gap:6px;font-size:13px}.cbar button{padding:7px 9px}.cbar strong{width:100%;text-align:center}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<form class="box" id="search">
+<label>From<select id="from"></select></label>
+<label>Destination<select id="to" required><option value="">Choose a city</option></select></label>
+<label>Date<input type="date" id="date" required></label>
+<label>Passengers<select id="pax"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+<label>Class<select id="cls"><option>Economy</option><option>Business</option><option>First</option></select></label>
+<button class="go">Search flights</button>
+<button type="button" id="mine">My bookings</button>
+<button type="button" id="help">Help</button>
+</form>
+<div class="box" id="panel" hidden></div>
+<div class="box" id="hud" hidden aria-live="off"><div class="row"><strong id="phase"></strong><span id="stats"></span></div><div id="bar"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const CITIES={Bengaluru:[["BLR",13.1986,77.7066]],Hyderabad:[["HYD",17.2403,78.4294]],Vijayawada:[["VGA",16.5304,80.7968]],Visakhapatnam:[["VTZ",17.7212,83.2245]],Chennai:[["MAA",12.9941,80.1709]],Mumbai:[["BOM",19.0896,72.8656],["NMI",18.9902,73.065]],Delhi:[["DEL",28.5562,77.1],["HDO",28.7077,77.3589]],Goa:[["GOI",15.3808,73.8314],["GOX",15.7443,73.8606]],Jaipur:[["JAI",26.8242,75.8122]],Kolkata:[["CCU",22.6547,88.4467]]};
+const ALL=Object.entries(CITIES).flatMap(([city,l])=>l.map(([code,lat,lon])=>({city,code,at:[lat,lon]})));
+const $=(id)=>document.getElementById(id);
+function el(tag,text="",cls="",parent=$("panel")){const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.appendChild(e);return e}
+function btn(text,cls,fn,parent){const b=el("button",text,cls,parent);b.type="button";b.onclick=fn;return b}
+const money=(n)=>"\u20B9"+n.toLocaleString("en-IN");
+
+const map=L.map("map",{zoomControl:false}).setView([20.6,79],5);
+const streets=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{attribution:"Imagery &copy; Esri"});
+L.control.layers({Streets:streets,Satellite:sat},null,{position:"bottomleft"}).addTo(map);
+const marks=L.layerGroup().addTo(map),air=L.layerGroup().addTo(map);
+let trip={},frame,run=0;
+
+ALL.forEach((a)=>$("from").add(new Option(a.city+" ("+a.code+")",a.code)));
+$("from").value="HYD";
+Object.keys(CITIES).forEach((c)=>$("to").add(new Option(c,c)));
+const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+$("date").min=today;
+{const t=new Date(today+"T00:00Z");t.setUTCDate(t.getUTCDate()+1);$("date").value=t.toISOString().slice(0,10)} /* default: tomorrow */
+
+function stopFlight(){run++;cancelAnimationFrame(frame);air.clearLayers();$("hud").hidden=true;document.body.classList.remove("flying")}
+function page(title){const p=$("panel");p.hidden=false;p.replaceChildren();p.scrollTop=0;el("h2",title)}
+function fit(points){map.flyToBounds(points,{paddingTopLeft:[50,150],paddingBottomRight:[innerWidth>700?400:50,innerWidth>700?130:innerHeight/2],maxZoom:12,duration:1.8})}
+function pin(a,fn){return L.marker(a.at,{title:a.code,icon:L.divIcon({className:"code",html:a.code,iconSize:[46,34]})}).on("click",fn||(()=>{})).addTo(marks)}
+
+function showDestination(){
+  const city=$("to").value;if(!city)return;
+  stopFlight();marks.clearLayers();trip={};
+  const list=ALL.filter((a)=>a.city===city);
+  page("Airports in "+city);
+  list.forEach((a)=>{pin(a,()=>choose(a));btn(a.code+" \u00B7 "+city,"card",()=>choose(a))});
+  if(list.length===1)choose(list[0]);else fit(list.map((a)=>a.at));
+}
+function choose(dest){
+  stopFlight();marks.clearLayers();
+  const from=ALL.find((a)=>a.code===$("from").value);
+  if(from.city===dest.city){page("Choose another city");el("p","Departure and destination are the same city.");return}
+  const km=Math.round(map.distance(from.at,dest.at)/1000);
+  trip={from,to:dest,km,pax:+$("pax").value,cls:$("cls").value,date:$("date").value};
+  pin(from);pin(dest);
+  results();
+  map.flyTo(dest.at,13,{duration:2});
+}
+/* side views, nose to the right: len = fuselage length, h = height, tip = wingtip style */
+const PLANES=[
+  {name:"Airbus A320neo",len:220,h:30,tip:"fin",engine:13},
+  {name:"Airbus A321neo",len:262,h:29,tip:"fin",engine:13},
+  {name:"Boeing 737 MAX 8",len:236,h:28,tip:"split",engine:12},
+  {name:"Boeing 787-9",len:284,h:36,tip:"raked",engine:16}
+];
+function planeArt(pl){
+  const x=(300-pl.len)/2,e=x+pl.len,h=pl.h,top=50-h/2,bot=50+h/2,mid=x+pl.len*.52;
+  const tip={fin:`M${mid-42} 76l-7-17h5l9 17z`,split:`M${mid-42} 76l-8-16h5l8 16l-2 9h-4z`,raked:`M${mid-38} 76q-10-2-20-11q16 2 28 11z`}[pl.tip];
+  const windows=Array.from({length:Math.floor((pl.len-86)/9)},(_,i)=>`<rect x="${x+46+i*9}" y="${top+4}" width="4" height="4" rx="2"/>`).join("");
+  return `<svg viewBox="0 0 300 100" width="100%" aria-hidden="true">
+  <path d="M${x+8} ${top+6}L${x+4} 6h18l30 ${top-4}z" fill="#1f2a44"/>
+  <path d="M${x} ${top+9}Q${x+22} ${top} ${x+50} ${top}H${e-34}Q${e-6} ${top+2} ${e} ${50+2}Q${e-6} ${bot} ${e-34} ${bot}H${x+70}Q${x+30} ${bot-3} ${x} ${top+15}z" fill="#fff" stroke="#8b96ad" stroke-width="1.5"/>
+  <path d="M${x+40} ${bot-4}H${e-14}" stroke="#ffd200" stroke-width="3"/>
+  <g fill="#5b7fc7">${windows}</g>
+  <path d="M${e-24} ${top+4}q12 1 17 9h-15z" fill="#1f2a44"/>
+  <text x="${x+pl.len*.5}" y="${bot-8}" text-anchor="middle" font-size="${Math.min(14,h*.38)}" font-weight="700" fill="#1f2a44">${pl.name}</text>
+  <path d="M${mid+22} ${bot-3}L${mid-30} 76h-14L${mid-18} ${bot-3}z" fill="#c3cad8" stroke="#8b96ad"/>
+  <rect x="${mid-6}" y="${bot-1}" width="${pl.engine*2.2}" height="${pl.engine}" rx="${pl.engine/2}" fill="#2563eb"/>
+  <path d="${tip}" fill="#1f2a44"/></svg>`;
+}
+function results(){
+  stopFlight();
+  const {from,to,km}=trip,mins=Math.round(km/750*60+30);
+  page(from.code+" to "+to.code);
+  el("div",trip.date+" \u00B7 "+trip.pax+" passenger(s) \u00B7 "+trip.cls+" \u00B7 demo booking","muted");
+  const siblings=ALL.filter((a)=>a.city===to.city);
+  if(siblings.length>1){const c=el("div","","chips");siblings.forEach((a)=>btn(a.code,a===to?"on":"",()=>choose(a),c))}
+  const clock=(m)=>String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+  el("div","Choose your aircraft. Times and fares are made up, and every model shows the same demo cabin.","muted");
+  PLANES.forEach((pl,i)=>{
+    const base=1800+km*3.8+i*350,fare=Math.round(base*CABINS[trip.cls].mult),dep=[375,610,865,1125][i];
+    const b=btn("","card plane-card",()=>{Object.assign(trip,{plane:pl.name,dep:clock(dep),arr:clock(dep+mins),fare,base});seats()});
+    const gone=trip.date===today&&dep<=new Date().getHours()*60+new Date().getMinutes();b.disabled=gone;
+    b.setAttribute("aria-label",pl.name+", "+money(fare)+", departs "+clock(dep)+(gone?", departed":""));
+    el("div","","",b).innerHTML=planeArt(pl);
+    const r1=el("div","","row",b);el("strong",pl.name,"",r1);el("strong",money(fare),"",r1);
+    el("div",clock(dep)+" \u2192 "+clock(dep+mins)+" \u00B7 "+Math.floor(mins/60)+"h "+mins%60+"m"+(gone?" \u00B7 Departed":""),"muted",b);
+  });
+  btn("\u2708 Preview the air route","go",()=>fly());
+}
+function travellerFields(form,ids){
+  const field=(type,hint,value,extra)=>{const n=el("input","","card",form);Object.assign(n,{type,placeholder:hint,required:true,value:value??""},extra);n.setAttribute("aria-label",hint);return n};
+  const people=ids.map((id,i)=>[
+    field("text","Name for "+id,trip.names?.[i],{pattern:".*\\S.*",maxLength:40,autocomplete:"off"}),
+    field("number","Age for "+id,trip.ages?.[i],{min:0,max:120})
+  ]);
+  el("strong","Contact details","",form);
+  const email=field("email","Email",trip.email,{}),phone=field("tel","10-digit mobile number",trip.phone,{pattern:"[6-9][0-9]{9}",maxLength:10});
+  return ()=>{trip.names=people.map(([n])=>n.value.trim());trip.ages=people.map(([,a])=>+a.value);trip.email=email.value.trim();trip.phone=phone.value};
+}
+function passengers(){
+  page("Passenger details");
+  el("div","Demo only. Use made-up names.","muted");
+  const form=el("form"),read=travellerFields(form,trip.seats);
+  el("button","Continue to payment","go",form);
+  form.onsubmit=(e)=>{e.preventDefault();read();payment()};
+  btn("Back to seats","card",seats);
+}
+/* ---------- cabin classes ---------- */
+const CABINS={
+  First:{mult:4.5,first:1,rows:4,pitch:2.25,cols:["A","F"],x:[-1.3,1.3],taken:[1,4],note:"Private suite \u00B7 lie-flat bed \u00B7 sliding door"},
+  Business:{mult:2.4,first:5,rows:4,pitch:1.55,cols:["A","C","D","F"],x:[-1.68,-.9,.9,1.68],taken:[1,6,11,12],note:"Leather recliner \u00B7 wide console \u00B7 leg rest"},
+  Economy:{mult:1,first:10,rows:8,pitch:1.05,cols:["A","B","C","D","E","F"],x:[-1.76,-1.21,-.66,.66,1.21,1.76],note:"3\u20133 seating \u00B7 seatback screen \u00B7 tray table"}
+};
+/* bookings are kept in this browser only */
+const STORE="skyway-bookings";
+function loadBookings(){try{const list=JSON.parse(localStorage.getItem(STORE));return Array.isArray(list)?list:[]}catch{return []}}
+function saveBookings(list){try{localStorage.setItem(STORE,JSON.stringify(list));return true}catch{return false}}
+const flightKey=(t)=>[t.from.code||t.from,t.to.code||t.to,t.date,t.plane,t.dep].join("|");
+function seatList(cls){
+  const c=CABINS[cls],list=[],held=new Set(loadBookings().filter((b)=>flightKey(b)===flightKey(trip)).flatMap((b)=>b.seats));
+  for(let r=0;r<c.rows;r++)c.cols.forEach((col,i)=>{
+    const n=r*c.cols.length+i,row=c.first+r;
+    const taken=held.has(row+col)||(c.taken?c.taken.includes(n):((r+1)*7+(i>2?i+1:i)*3)%5===0);
+    list.push({id:row+col,r,i,x:c.x[i],taken});
+  });
+  return list;
+}
+const fareFor=(cls)=>Math.round(trip.base*CABINS[cls].mult);
+/* extra charge by position: window, aisle and the front row of each cabin */
+const EXTRA={First:{window:0,aisle:0,middle:0,front:2500},Business:{window:900,aisle:600,middle:0,front:1200},Economy:{window:350,aisle:250,middle:0,front:600}};
+const FEATURES={
+  First:["Private suite with sliding door","Lie-flat bed with blanket and pillow","Large personal screen","Ottoman and side table"],
+  Business:["Leather recliner with leg rest","Wide side console","Reading lamp and pillow","Seatback screen"],
+  Economy:["Padded seat with headrest","Seatback screen","Fold-down tray table","Literature pocket"]
+};
+function seatInfo(cls,id){
+  const s=seatList(cls).find((q)=>q.id===id),n=CABINS[cls].cols.length,edge=Math.min(s.i,n-1-s.i);
+  const pos=edge===0?"window":cls==="Economy"&&edge===1?"middle":"aisle",front=s.r===0,lines=[[cls+" fare",fareFor(cls)]];
+  if(EXTRA[cls][pos])lines.push([pos[0].toUpperCase()+pos.slice(1)+" seat",EXTRA[cls][pos]]);
+  if(front)lines.push(["Front row",EXTRA[cls].front]);
+  const features=[...FEATURES[cls]];
+  if(pos==="window")features.unshift("Window view");
+  if(pos==="aisle")features.unshift("Easy aisle access");
+  if(front)features.unshift("Front row: first off, more legroom");
+  return {id,cls,pos,front,lines,features,price:lines.reduce((t,l)=>t+l[1],0)};
+}
+/* price breakdown shared by the cabin checkout and the side panel */
+function bill(cls,ids,parent){
+  const row=(k,v)=>{const r=el("div","","row",parent);el("span",k,"",r);el("strong",money(v),"",r)};
+  const fare=ids.reduce((t,id)=>t+seatInfo(cls,id).price,0),tax=Math.round(fare*.12);
+  ids.forEach((id)=>{const q=seatInfo(cls,id);row("Seat "+id+" \u00B7 "+q.pos+(q.front?", front row":""),q.price)});
+  row("Taxes (sample)",tax);row("Total",fare+tax);
+  return fare+tax;
+}
+function setClass(cls){trip.cls=cls;trip.fare=fareFor(cls);$("cls").value=cls}
+
+function seats(){if(window.THREE){try{return cabin()}catch(e){console.error(e);document.getElementById("cabin")?.remove()}}seats2D()}
+function seats2D(){
+  const c=CABINS[trip.cls],half=c.cols.length/2;
+  page(trip.cls+": choose "+trip.pax+" seat(s)");
+  const chips=el("div","","chips");
+  Object.keys(CABINS).forEach((name)=>btn(name,name===trip.cls?"on":"",()=>{setClass(name);seats2D()},chips));
+  const picked=new Set(),grid=el("div","","seats");
+  grid.style.gridTemplateColumns=`repeat(${half},1fr) 16px repeat(${half},1fr)`;
+  const next=el("button","Continue","go");next.disabled=true;next.onclick=()=>{trip.seats=[...picked];passengers()};
+  seatList(trip.cls).forEach((s)=>{
+    if(s.i===half)el("span","","",grid);
+    const b=btn(s.id+(s.taken?"":" "+money(seatInfo(trip.cls,s.id).price)),"",()=>{
+      if(picked.has(s.id))picked.delete(s.id);else if(picked.size<trip.pax)picked.add(s.id);
+      b.classList.toggle("on",picked.has(s.id));b.setAttribute("aria-pressed",picked.has(s.id));next.disabled=picked.size!==trip.pax;
+    },grid);
+    b.disabled=s.taken;b.setAttribute("aria-pressed","false");
+  });
+  if(window.THREE)btn("3D cabin view","card",seats);
+  btn("Back to planes","card",results);
+}
+
+/* ---------- 3D cabin ---------- */
+const POST_VS="varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
+const AO_FS=`
+uniform sampler2D tDepth;uniform mat4 proj,invProj;uniform vec2 res;varying vec2 v;
+vec3 vpos(vec2 u){vec4 p=invProj*vec4(vec3(u,texture2D(tDepth,u).x)*2.-1.,1.);return p.xyz/p.w;}
+float hash(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+void main(){
+  vec3 P=vpos(v);vec2 px=1./res;
+  vec3 r=vpos(v+vec2(px.x,0.))-P,l=P-vpos(v-vec2(px.x,0.)),u=vpos(v+vec2(0.,px.y))-P,d=P-vpos(v-vec2(0.,px.y));
+  vec3 N=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(d.z)?u:d));
+  float a=hash(gl_FragCoord.xy)*6.2831,occ=0.;
+  vec3 T=normalize(vec3(cos(a),sin(a),0.)-N*dot(vec3(cos(a),sin(a),0.),N)),B=cross(N,T);
+  for(int i=0;i<AO_N;i++){
+    float f=(float(i)+.5)/float(AO_N),th=float(i)*2.39996,rad=.04+.34*f*f;
+    float s=sqrt(f);
+    vec3 S=P+(T*cos(th)*s+B*sin(th)*s+N*sqrt(1.-f*.9))*rad;
+    vec4 c=proj*vec4(S,1.);vec2 uv=c.xy/c.w*.5+.5;
+    float z=vpos(uv).z;
+    occ+=step(S.z+.015,z)*smoothstep(0.,1.,.35/abs(P.z-z));
+  }
+  gl_FragColor=vec4(vec3(1.-occ/float(AO_N)),1.);
+}`;
+const FINAL_FS=`
+uniform sampler2D tColor,tAO,tDepth;uniform vec2 res;varying vec2 v;
+void main(){
+  vec2 px=1./res;float d=texture2D(tDepth,v).x,ao=0.,w=0.;
+  for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++){
+    vec2 u=v+vec2(x,y)*px;
+    float k=max(0.,1.-abs(texture2D(tDepth,u).x-d)*1500.)+.001;
+    ao+=texture2D(tAO,u).r*k;w+=k;
+  }
+  ao=pow(ao/w,1.5);
+  vec3 col=texture2D(tColor,v).rgb,bloom=vec3(0.);
+  for(int i=0;i<32;i++){
+    float a=float(i)*2.39996,r=sqrt(float(i)+.5)*3.2;
+    bloom+=max(texture2D(tColor,v+vec2(cos(a),sin(a))*r*px).rgb-.86,0.);
+  }
+  col=col*mix(.3,1.,ao)+bloom*.11;
+  vec2 q=v-.5;col*=1.-dot(q,q)*.38;
+  col+=(fract(sin(dot(v*res,vec2(12.9898,78.233)))*43758.5453)-.5)/160.;
+  gl_FragColor=vec4(col,1.);
+}`;
+const SKY_VS="varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}";
+const SKY_FS=`
+varying vec3 w;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}
+void main(){
+  vec3 d=normalize(w-cameraPosition);
+  vec3 col=mix(vec3(.86,.93,1.),vec3(.22,.47,.86),smoothstep(-.12,.35,d.y));
+  vec2 p=vec2(w.z*1.3+d.z*3.,w.y*3.5+d.y*5.);
+  col=mix(col,vec3(1.),smoothstep(.42,.75,fbm(p))*(1.-smoothstep(-.25,.15,d.y)*.7));
+  gl_FragColor=vec4(col,1.);
+}`;
+
+function cabin(){
+  const T=THREE,box=el("div","","",document.body);box.id="cabin";
+  const gl=new T.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
+  if(!gl.capabilities.isWebGL2){gl.dispose();throw new Error("WebGL2 needed")}
+  const small=Math.min(innerWidth,innerHeight)<700,dpr=Math.min(devicePixelRatio,small?1.5:2);
+  gl.setPixelRatio(dpr);gl.setSize(innerWidth,innerHeight);box.appendChild(gl.domElement);
+  gl.outputEncoding=T.sRGBEncoding;gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1;
+  gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;
+  const cam=new T.PerspectiveCamera(60,innerWidth/innerHeight,.08,40);
+  const kept=[],keep=(o)=>(kept.push(o),o); /* lives as long as the overlay */
+
+  /* procedural textures: colour, height -> normal */
+  const canvas=(w,h,paint)=>{const c=document.createElement("canvas");c.width=w;c.height=h;paint(c.getContext("2d",{willReadFrequently:true}),w,h);return c};
+  const tex=(c,rx=1,ry=1,srgb=true)=>{const t=new T.CanvasTexture(c);if(srgb)t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=gl.capabilities.getMaxAnisotropy();return keep(t)};
+  const normalFrom=(src,strength)=>canvas(src.width,src.height,(x,w,h)=>{
+    const s=src.getContext("2d").getImageData(0,0,w,h).data,out=x.createImageData(w,h),H=(i,j)=>s[(((j+h)%h)*w+((i+w)%w))*4]/255;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      const dx=(H(i-1,j)-H(i+1,j))*strength,dy=(H(i,j+1)-H(i,j-1))*strength,l=Math.hypot(dx,dy,1),k=(j*w+i)*4;
+      out.data.set([(dx/l*.5+.5)*255,(dy/l*.5+.5)*255,(1/l*.5+.5)*255,255],k);
+    }
+    x.putImageData(out,0,0);
+  });
+  const speckle=(x,w,h,n,size,alpha)=>{for(let i=0;i<n;i++){const v=i%2?255:0;x.fillStyle=`rgba(${v},${v},${v},${Math.random()*alpha})`;x.fillRect(Math.random()*w,Math.random()*h,size,size)}};
+  const fabricC=canvas(256,256,(x,w,h)=>{x.fillStyle="#cfcfcf";x.fillRect(0,0,w,h);
+    for(let j=0;j<h;j+=4)for(let i=0;i<w;i+=4){const v=((i+j)/4%2?200:236)+Math.random()*19;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(i,j,(i+j)/4%2?4:3,(i+j)/4%2?3:4)}speckle(x,w,h,6000,1,.3)});
+  const leatherC=canvas(256,256,(x,w,h)=>{x.fillStyle="#d8d8d8";x.fillRect(0,0,w,h);
+    for(let i=0;i<2600;i++){const px=Math.random()*w,py=Math.random()*h,r=2+Math.random()*4;x.fillStyle=`rgba(255,255,255,${.12+Math.random()*.2})`;x.strokeStyle="rgba(90,90,90,.3)";x.beginPath();x.ellipse(px,py,r,r*.8,Math.random()*3,0,7);x.fill();x.stroke()}});
+  const woodC=canvas(512,512,(x,w,h)=>{x.fillStyle="#6b4126";x.fillRect(0,0,w,h);
+    for(let i=0;i<420;i++){const px=Math.random()*w;x.strokeStyle=Math.random()<.6?`rgba(35,17,8,${Math.random()*.4})`:`rgba(190,135,85,${Math.random()*.28})`;x.lineWidth=.5+Math.random()*3;x.beginPath();x.moveTo(px,0);x.bezierCurveTo(px+14,h*.33,px-14,h*.66,px,h);x.stroke()}});
+  const carpetC=(base,dot)=>canvas(256,256,(x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);speckle(x,w,h,14000,2,.22);x.fillStyle=dot;
+    for(let j=0;j<8;j++)for(let i=0;i<8;i++){x.save();x.translate(i*32+(j%2)*16+8,j*32+16);x.rotate(.785);x.fillRect(-3,-3,6,6);x.restore()}});
+  const panelC=canvas(512,512,(x,w,h)=>{x.fillStyle="#e9e7e2";x.fillRect(0,0,w,h);speckle(x,w,h,9000,2,.04);x.fillStyle="rgba(90,90,95,.22)";x.fillRect(0,0,w,2)});
+
+  const fabricN=tex(normalFrom(fabricC,2.2),3,3,false),leatherN=tex(normalFrom(leatherC,1.6),2,2,false);
+  const lin=(c)=>new T.Color(c).convertSRGBToLinear();
+  const std=(color,o={})=>keep(new T.MeshStandardMaterial({color:lin(color),roughness:.7,...o}));
+  const fabric=(color)=>std(color,{map:tex(fabricC,3,3),normalMap:fabricN,roughness:.96,envMapIntensity:.4});
+  const leather=(color)=>std(color,{map:tex(leatherC,2,2),normalMap:leatherN,roughness:.46,envMapIntensity:.75});
+  const wood=keep(new T.MeshPhysicalMaterial({map:tex(woodC),roughness:.35,clearcoat:.8,clearcoatRoughness:.15}));
+  const M={
+    wood,
+    shell:std(0x2a3044,{roughness:.38,metalness:.25}),
+    pearl:std(0xd9d6cf,{roughness:.35,metalness:.1}),
+    chrome:std(0xc7ccd4,{metalness:1,roughness:.22}),
+    gold:std(0xc9a25e,{metalness:1,roughness:.28}),
+    black:std(0x101216,{roughness:.55}),
+    linen:fabric(0xf1ece2),
+    belt:fabric(0x272a30),
+    panel:std(0xffffff,{map:tex(panelC,6,9),roughness:.55,side:T.DoubleSide,envMapIntensity:.45}),
+    bin:std(0xeeece8,{roughness:.3,envMapIntensity:.6}),
+    glass:keep(new T.MeshPhysicalMaterial({color:0xffffff,roughness:.03,transparent:true,opacity:.28,clearcoat:1,depthWrite:false})),
+    drink:std(0xe8b545,{roughness:.1,transparent:true,opacity:.85,emissive:lin(0x3a2500)})
+  };
+  const glow=(color,k=1)=>keep(new T.MeshBasicMaterial({color:lin(color).multiplyScalar(k)}));
+  const LED={First:glow(0xffb45e,1.5),Business:glow(0x9b7bff,1.5),Economy:glow(0x6fa8ff,1.5)},lamp=glow(0xffd9a0,2.2),exit=glow(0x2ee6a0);
+  const skyM=keep(new T.ShaderMaterial({vertexShader:SKY_VS,fragmentShader:SKY_FS}));
+
+  /* reflections */
+  const env=new T.Scene();
+  env.add(new T.Mesh(keep(new T.BoxGeometry(10,6,14)),keep(new T.MeshBasicMaterial({color:lin(0x77736e),side:T.BackSide}))));
+  [[0,2.9,0,1.2,.05,10,5],[-4.9,.5,0,.05,1,9,3],[4.9,.5,0,.05,1,9,2]].forEach(([x,y,z,w,h,d,k])=>{const o=new T.Mesh(keep(new T.BoxGeometry(w,h,d)),glow(0xfff2e0,k));o.position.set(x,y,z);env.add(o)});
+  const pmrem=new T.PMREMGenerator(gl),envRT=pmrem.fromScene(env,.04);pmrem.dispose();keep(envRT);
+
+  /* geometry helpers */
+  let geos={};
+  const geo=(key,make)=>geos[key]??(geos[key]=make());
+  const rbox=(w,h,d,r,curve=0)=>geo(["r",w,h,d,r,curve].join(),()=>{
+    const g=new T.BoxGeometry(w,h,d,curve?14:6,6,6),p=g.attributes.position,n=g.attributes.normal,v=new T.Vector3(),c=new T.Vector3();
+    r=Math.min(r,w/2,h/2,d/2)*.999;
+    const half=[w/2,h/2,d/2];
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i);
+      /* pull the inner vertex rows out to the rounded edge */
+      const a=v.toArray().map((q,k)=>{const H=half[k],seg=curve&&k===0?14:6,j=Math.round((q/H+1)*seg/2);return j<=2?-H+r*j/2:j>=seg-2?H-r*(seg-j)/2:(j-seg/2)/(seg/2-2)*(H-r)});
+      v.fromArray(a);
+      c.set(...a.map((q,k)=>Math.max(r-half[k],Math.min(half[k]-r,q))));
+      const out=v.clone().sub(c).normalize();v.copy(c).addScaledVector(out,r);
+      v.z-=curve*(v.x/(w/2))**2; /* wrap-around contour */
+      p.setXYZ(i,v.x,v.y,v.z);n.setXYZ(i,out.x,out.y,out.z);
+    }
+    return g;
+  });
+  const put=(g,m,x,y,z,parent=scene,cast=true)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o};
+  const soft=(w,h,d,r,m,x,y,z,parent,curve)=>put(rbox(w,h,d,r,curve),m,x,y,z,parent);
+  const cyl=(a,b,h,m,x,y,z,parent)=>put(geo(["c",a,b,h].join(),()=>new T.CylinderGeometry(a,b,h,24)),m,x,y,z,parent);
+  const plane=(w,h,m,x,y,z,parent)=>put(geo(["p",w,h].join(),()=>new T.PlaneGeometry(w,h)),m,x,y,z,parent,false);
+  const group=(parent,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
+  const screenC=canvas(512,288,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,"#0b1a3a");g.addColorStop(1,"#1d6fa5");x.fillStyle=g;x.fillRect(0,0,w,h);
+    x.strokeStyle="#ffd200";x.lineWidth=5;x.setLineDash([12,9]);x.beginPath();x.moveTo(70,220);x.quadraticCurveTo(256,40,440,150);x.stroke();
+    x.fillStyle="#fff";x.font="bold 44px sans-serif";x.fillText(trip.from.code,42,262);x.fillText(trip.to.code,400,196);x.font="26px sans-serif";x.fillText("SkyWay",22,40)});
+  const screenM=keep(new T.MeshBasicMaterial({map:tex(screenC),color:lin(0xdddddd)}));
+  const screen=(w,h,x,y,z,parent)=>{soft(w+.04,h+.04,.035,.012,M.black,x,y,z,parent);plane(w,h,screenM,x,y,z+.019,parent)};
+  const blobC=canvas(128,128,(x)=>{const g=x.createRadialGradient(64,64,6,64,64,64);g.addColorStop(0,"rgba(0,0,0,.55)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,128,128)});
+  const blobM=keep(new T.MeshBasicMaterial({map:tex(blobC),transparent:true,depthWrite:false}));
+  const contact=(w,d,parent)=>{plane(w,d,blobM,0,.008,0,parent).rotation.x=-Math.PI/2};
+
+  /* seats (occupant faces -z) */
+  function ecoSeat(g,u,trim){
+    contact(.75,.8,g);
+    soft(.48,.13,.48,.055,u,0,.48,-.04,g);
+    soft(.48,.05,.46,.02,M.shell,0,.4,-.03,g);
+    const b=group(g,0,.52,.2);b.rotation.x=.13;
+    soft(.47,.66,.1,.045,u,0,.35,0,b,.035);
+    soft(.3,.22,.07,.033,u,0,.2,-.05,b,.02); /* lumbar */
+    soft(.34,.23,.12,.055,trim,0,.8,-.012,b,.045);
+    soft(.3,.1,.135,.04,M.linen,0,.845,-.012,b,.04);
+    soft(.42,.66,.04,.018,M.shell,0,.36,.062,b);
+    screen(.26,.155,0,.56,.092,b);
+    soft(.36,.22,.02,.009,M.pearl,0,.26,.092,b); /* tray */
+    soft(.05,.035,.02,.008,M.chrome,0,.385,.1,b);
+    soft(.36,.11,.025,.01,M.black,0,.07,.088,b); /* pocket */
+    for(const s of [-.265,.265]){
+      soft(.055,.05,.42,.022,M.shell,s,.66,-.02,g);
+      soft(.04,.22,.07,.015,M.shell,s,.53,.14,g);
+    }
+    for(const s of [-.17,.17]){cyl(.018,.022,.36,M.chrome,s,.2,.1,g);soft(.05,.035,.55,.012,M.chrome,s,.02,0,g);
+      soft(.17,.012,.05,.004,M.belt,s*.75,.552,.02,g)}
+    soft(.075,.022,.06,.008,M.chrome,0,.557,.02,g);
+  }
+  function bizSeat(g,u,trim,side){
+    contact(1.05,1.25,g);
+    soft(.56,.3,.6,.04,M.shell,0,.2,.02,g);
+    soft(.54,.15,.56,.065,u,0,.45,-.06,g);
+    soft(.5,.1,.3,.045,u,0,.37,-.47,g).rotation.x=-.55; /* leg rest */
+    const b=group(g,0,.5,.22);b.rotation.x=.17;
+    soft(.54,.72,.14,.065,u,0,.38,0,b,.055);
+    for(const s of [-.11,.11])soft(.012,.5,.02,.005,trim,s,.34,-.075,b);
+    soft(.34,.2,.14,.065,trim,0,.86,-.02,b,.05);
+    soft(.3,.19,.08,.04,M.linen,0,.54,-.105,b).rotation.z=.06; /* pillow */
+    soft(.62,.86,.09,.04,M.pearl,0,.42,.14,b,.07);
+    screen(.34,.2,0,.56,.19,b);
+    for(const s of [-.33,.33]){soft(.1,.34,.62,.035,M.pearl,s,.45,0,g);soft(.085,.045,.5,.02,u,s,.645,-.04,g)}
+    soft(.09,.025,.3,.01,wood,side*.33,.69,-.1,g);
+    cyl(.012,.012,.25,M.chrome,side*.35,.82,.2,g);
+    cyl(.035,.055,.07,M.gold,side*.35,.96,.2,g);
+    cyl(.034,.034,.008,lamp,side*.35,.922,.2,g);
+  }
+  function firstSuite(g,u,trim,side){
+    contact(2,2.4,g);
+    /* veneer walls: outer (window side), rear, front, aisle half + door */
+    const out=side*.66,aisle=-side*.66;
+    soft(.07,.82,1.9,.03,wood,out,.41,-.12,g);soft(.09,.035,1.9,.015,M.gold,out,.84,-.12,g);
+    soft(1.38,1.08,.08,.035,wood,0,.54,.83,g,-.06);soft(1.38,.035,.1,.015,M.gold,0,1.095,.83,g,-.06);
+    soft(1.38,.98,.08,.035,wood,0,.49,-1.08,g);soft(1.38,.035,.1,.015,M.gold,0,.995,-1.08,g);
+    soft(.07,1,.72,.03,wood,aisle,.5,.45,g);soft(.09,.035,.72,.015,M.gold,aisle,1.02,.45,g);
+    soft(.035,.94,.5,.015,M.pearl,aisle*.95,.49,-.7,g); /* sliding door */
+    soft(.02,.14,.025,.008,M.gold,aisle,.6,-.48,g);
+    /* armchair */
+    soft(.74,.24,.62,.05,M.shell,-side*.04,.19,.2,g);
+    soft(.66,.17,.6,.07,u,-side*.04,.4,.12,g);
+    const b=group(g,-side*.04,.45,.45);b.rotation.x=.16;
+    soft(.66,.76,.17,.08,u,0,.39,0,b,.075);
+    for(const s of [-.14,0,.14])soft(.01,.5,.02,.004,M.shell,s,.36,-.088,b);
+    soft(.4,.22,.16,.075,trim,0,.87,-.03,b,.06);
+    soft(.36,.22,.11,.055,M.linen,.04,.34,-.13,b).rotation.z=-.09;
+    for(const s of [-.4,.4]){soft(.13,.3,.6,.055,u,-side*.04+s,.47,.14,g);soft(.135,.02,.45,.008,M.gold,-side*.04+s,.622,.12,g)}
+    soft(.3,.08,.45,.03,M.linen,-side*.04,.51,.0,g); /* folded blanket */
+    /* ottoman, screen, side table */
+    soft(.52,.34,.34,.06,u,0,.19,-.82,g);soft(.56,.06,.38,.025,M.shell,0,.04,-.82,g);
+    screen(.82,.46,0,.72,-1.015,g);
+    soft(.26,.56,.5,.025,wood,out-side*.17,.28,-.45,g);soft(.28,.025,.52,.01,M.gold,out-side*.17,.572,-.45,g);
+    const tx=out-side*.17;
+    cyl(.035,.035,.006,M.glass,tx,.588,-.34,g);cyl(.005,.005,.08,M.glass,tx,.63,-.34,g);
+    cyl(.026,.018,.07,M.drink,tx,.7,-.34,g);cyl(.033,.022,.11,M.glass,tx,.72,-.34,g);
+    cyl(.05,.05,.015,M.gold,tx,.59,-.6,g);cyl(.008,.008,.2,M.gold,tx,.69,-.6,g);
+    cyl(.05,.09,.11,lamp,tx,.83,-.6,g);
+  }
+  const PAL={
+    First:{u:0x8a5a3c,trim:0xe8dcc6,make:firstSuite,up:leather,carpet:["#3a1f2a","#8c6a45"]},
+    Business:{u:0x2d3f66,trim:0xb89f7c,make:bizSeat,up:leather,carpet:["#22283a","#4d5778"]},
+    Economy:{u:0x2b56b8,trim:0x6b7280,make:ecoSeat,up:fabric,carpet:["#27324f","#c9a646"]}
+  };
+
+  /* seat tags */
+  const tagTex={};
+  const tag=(id,state)=>tagTex[id+state]??(tagTex[id+state]=tex(canvas(128,72,(x)=>{
+    x.fillStyle={free:"#ffffff",sel:"#ffd200",taken:"#6b7280"}[state];x.beginPath();x.moveTo(18,4);x.arcTo(124,4,124,68,16);x.arcTo(124,68,4,68,16);x.arcTo(4,68,4,4,16);x.arcTo(4,4,124,4,16);x.fill();
+    x.fillStyle=state==="taken"?"#e5e7eb":"#1f2a44";x.font="bold 38px sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(state==="taken"?"\u2715":id,64,38)})));
+
+  /* one aircraft: Economy at the back, then Business, then First towards the nose */
+  const scene=new T.Scene(),labels=new T.Scene(),seatsById={},sections=[],doors=[],pickables=[];
+  scene.background=lin(0x0b0d12);scene.environment=envRT.texture;
+
+  /* merge every mesh under root into one mesh per material, so the walk stays smooth */
+  function bake(root,into=root){
+    root.updateMatrixWorld(true);
+    const buckets=new Map(),meshes=[];
+    root.traverse((o)=>{if(o.isMesh)meshes.push(o)});
+    for(const o of meshes){
+      const key=o.material.uuid+o.castShadow+o.receiveShadow;
+      let k=buckets.get(key);if(!k)buckets.set(key,k={o,position:[],normal:[],uv:[]});
+      const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);
+      for(const n of ["position","normal","uv"]){const a=g.attributes[n].array;for(let i=0;i<a.length;i++)k[n].push(a[i])}
+      g.dispose();o.parent.remove(o);
+    }
+    return [...buckets.values()].map((k)=>{
+      const g=keep(new T.BufferGeometry());
+      for(const n of ["position","normal","uv"])g.setAttribute(n,new T.Float32BufferAttribute(k[n],n==="uv"?2:3));
+      const m=new T.Mesh(g,k.o.material);m.castShadow=k.o.castShadow;m.receiveShadow=k.o.receiveShadow;into.add(m);return m;
+    });
+  }
+
+  const ORDER=["First","Business","Economy"],LEAD={Economy:2.2,Business:2.4,First:2.6},TRAIL={Economy:1.7,Business:1.9,First:2.2};
+  let edge=0;
+  for(const name of ORDER){
+    const c=CABINS[name],z0=edge,z1=z0-(LEAD[name]+(c.rows-1)*c.pitch+TRAIL[name]);
+    sections.push({name,z0,z1,cfg:c});edge=z1;
+  }
+  const NOSE=edge,TAIL=0;
+
+  function windowAt(parent,side,wz){
+    const w=group(parent,side*2.455,1.22,wz);w.rotation.y=-side*Math.PI/2;
+    const ring=(rx,ry,m,dz,depth,hole)=>put(geo(["o",rx,ry,depth,hole].join(),()=>{
+      const sh=new T.Shape();sh.absellipse(0,0,rx,ry,0,Math.PI*2);const cut=new T.Path();cut.absellipse(0,0,hole,hole*1.4,0,Math.PI*2,true);sh.holes.push(cut);
+      return new T.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSize:.015,bevelThickness:.015,bevelSegments:2,curveSegments:28})}),m,0,0,dz,w,false);
+    ring(.245,.33,M.pearl,-.01,.03,.185);ring(.2,.28,M.chrome,.008,.012,.168);
+    put(geo("sky",()=>{const g=new T.CircleGeometry(.175,32);g.scale(1,1.4,1);return g}),skyM,0,0,.012,w,false);
+    soft(.3,.07,.02,.01,M.bin,0,.215,.055,w);
+  }
+
+  for(const sec of sections){
+    const {name,z0,z1,cfg}=sec,p=PAL[name],length=z0-z1,mid=(z0+z1)/2;
+    const root=new T.Group(),tags=new T.Group();scene.add(root);labels.add(tags);sec.root=root;sec.tags=tags;
+    const shell=group(root);
+    const hull=put(geo("hull"+name,()=>new T.CylinderGeometry(2.5,2.5,length,72,1,true)),M.panel,0,1.1,mid,shell,false);hull.rotation.x=Math.PI/2;hull.receiveShadow=false;
+    const floorM=std(0xffffff,{map:tex(carpetC(...p.carpet),5,length),roughness:1,envMapIntensity:.25});
+    plane(4.6,length,floorM,0,0,mid,shell).rotation.x=-Math.PI/2;
+    if(name==="First")plane(.7,length,wood,0,.004,mid,shell).rotation.x=-Math.PI/2;
+    for(const side of [-1,1]){
+      plane(.035,length,LED[name],side*.34,.006,mid,shell).rotation.x=-Math.PI/2;
+      soft(.03,.02,length,.008,LED[name],side*1.34,2.3,mid,shell);
+      soft(.06,.025,length,.01,LED[name],side*.62,3.49,mid,shell);
+      soft(.12,.1,length,.04,M.pearl,side*2.27,.55,mid,shell).castShadow=false;
+      const bins=Math.floor((length-.4)/1.5);
+      for(let k=0;k<bins;k++){
+        const bz=mid+(k-(bins-1)/2)*1.5,bin=group(shell,side*1.79,2.55,bz);bin.rotation.z=side*.2;
+        soft(.78,.44,1.48,.17,M.bin,0,0,0,bin).castShadow=false;
+        soft(.03,.05,.34,.012,M.chrome,-side*.385,-.09,0,bin).castShadow=false;
+        cyl(.035,.035,.012,lamp,side*1.45,2.285,bz,shell).castShadow=false;
+      }
+      for(let wz=z0-.6;wz>z1+.4;wz-=.95)windowAt(shell,side,wz);
+    }
+
+    /* seats: the lowest row number is nearest the nose */
+    const trim=std(p.trim,{map:tex(leatherC,2,2),normalMap:leatherN,roughness:.5});
+    const upFree=p.up(p.u),upTaken=p.up(0x6d7078),upSel=p.up(0xd9a316);
+    const list=seatList(name).map((seat)=>{
+      const sz=z0-LEAD[name]-seat.r*cfg.pitch,up=seat.taken?upTaken:upFree;
+      const g=group(shell,-seat.x,0,sz);g.rotation.y=Math.PI;
+      p.make(g,up,trim,Math.sign(seat.x));
+      return {...seat,x:-seat.x,cls:name,sz,g,up,sel:upSel};
+    });
+    shell.updateMatrixWorld(true);
+    for(const seat of list){
+      /* upholstery stays separate per seat so it can change colour */
+      const own=new T.Group(),parts=[];
+      seat.g.traverse((o)=>{if(o.isMesh&&o.material===seat.up)parts.push(o)});
+      parts.forEach((o)=>own.attach(o));
+      seat.mesh=bake(own,root)[0];seat.mesh.userData.id=seat.id;pickables.push(seat.mesh);
+      const sprite=new T.Sprite(new T.SpriteMaterial({map:tag(seat.id,seat.taken?"taken":"free"),depthTest:false,sizeAttenuation:false}));
+      sprite.scale.set(.064,.036,1);sprite.position.set(seat.x,name==="First"?1.32:1.62,seat.sz-(name==="First"?.6:.25));sprite.userData={id:seat.id};tags.add(sprite);
+      seat.sprite=sprite;seatsById[seat.id]=seat;
+    }
+    bake(shell,root);
+  }
+
+  /* end walls */
+  for(const [wz,turnY] of [[NOSE,0]]){
+    const wall=group(scene,0,0,wz);wall.rotation.y=turnY;
+    put(geo("cap",()=>new T.CircleGeometry(2.5,64)),M.panel,0,1.1,0,wall,false);
+    for(const x of [-1.35,1.35])soft(1.15,2.1,.08,.035,wood,x,1.05,.05,wall);
+    soft(.82,1.95,.05,.02,M.shell,0,.98,.05,wall);
+    for(const x of [-.45,.45])soft(.07,2,.09,.03,M.chrome,x,1,.06,wall);
+    plane(.42,.12,exit,0,2.1,.09,wall);
+    screen(.7,.4,-1.35,1.55,.11,wall);
+    bake(wall).forEach((m)=>m.position.set(0,0,0));
+    wall.position.set(0,0,0);wall.rotation.set(0,0,0);
+  }
+
+  /* partitions with sliding doors */
+  const partM=std(0xd8d4cc,{roughness:.5,side:T.DoubleSide,envMapIntensity:.4});
+  const sign=(text)=>keep(new T.MeshBasicMaterial({map:tex(canvas(512,96,(x,w,h)=>{x.fillStyle="#141a2e";x.fillRect(0,0,w,h);x.fillStyle="#ffd200";x.font="bold 44px sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(text,w/2,h/2+2)}))}));
+  for(let i=-1;i<sections.length-1;i++){
+    const dz=i<0?TAIL:sections[i].z1,wall=new T.Group();
+    put(geo("partition",()=>{
+      const sh=new T.Shape();sh.absarc(0,1.1,2.5,0,Math.PI*2);
+      const hole=new T.Path();hole.moveTo(-.55,0);hole.lineTo(-.55,2.5);hole.lineTo(.55,2.5);hole.lineTo(.55,0);hole.lineTo(-.55,0);sh.holes.push(hole);
+      return new T.ShapeGeometry(sh,64)}),partM,0,0,dz,wall,false);
+    for(const face of [1,-1]){
+      for(const x of [-.58,.58])soft(.07,2.52,.05,.02,M.gold,x,1.26,dz+face*.05,wall);
+      soft(1.23,.07,.05,.02,M.gold,0,2.53,dz+face*.05,wall);
+      for(const x of [-1.4,1.4])soft(1.05,1.9,.04,.018,wood,x,1.1,dz+face*.03,wall);
+      /* the sign names the cabin you are about to enter */
+      const sg=plane(.84,.16,sign(i<0?trip.plane.toUpperCase():sections[face>0?i+1:i].name.toUpperCase()+" CLASS"),face*1.2,1.85,dz+face*.09,wall);
+      if(face<0)sg.rotation.y=Math.PI;
+    }
+    scene.add(wall);bake(wall);
+    const leaves=[-1,1].map((side)=>{
+      const leaf=new T.Group();
+      soft(.56,2.49,.045,.015,wood,0,1.245,0,leaf);
+      for(const face of [1,-1]){
+        soft(.025,.5,.025,.01,M.gold,-side*.2,1.15,face*.035,leaf);
+        soft(.22,.6,.012,.005,M.glass,0,1.75,face*.027,leaf);
+        soft(.34,.012,.012,.004,M.gold,0,.5,face*.027,leaf);
+      }
+      bake(leaf).forEach((m)=>m.castShadow=false);
+      leaf.position.set(side*.275,0,dz);scene.add(leaf);return {leaf,side};
+    });
+    doors.push({z:dz,open:0,leaves,a:Math.max(0,i),b:i+1});
+  }
+  /* jet bridge outside the aircraft door */
+  const bridge=group(scene),BRIDGE=4.5;
+  const bridgeFloor=std(0x3b4050,{roughness:.9}),bridgeWall=std(0xc6cad3,{roughness:.6});
+  soft(2.6,.08,BRIDGE,.02,bridgeFloor,0,-.045,BRIDGE/2,bridge);
+  soft(2.6,.08,BRIDGE,.02,bridgeWall,0,3.1,BRIDGE/2,bridge).castShadow=false;
+  for(const x of [-1.3,1.3]){
+    soft(.08,3.1,BRIDGE,.02,bridgeWall,x,1.55,BRIDGE/2,bridge);
+    for(let bz=.6;bz<BRIDGE;bz+=1.1)soft(.04,1.1,.8,.015,skyM,x*.962,1.65,bz,bridge);
+    soft(.04,.04,BRIDGE,.01,LED.Economy,x*.95,.9,BRIDGE/2,bridge);
+  }
+  soft(2.6,3.1,.08,.02,bridgeWall,0,1.55,BRIDGE,bridge);
+  bake(bridge);
+  Object.values(geos).forEach((g)=>g.dispose());geos={};
+
+  /* lights travel with the camera, so shadows stay sharp along the whole aircraft */
+  scene.add(new T.HemisphereLight(0xeef2ff,0x4a3b34,.27));
+  const sun=new T.DirectionalLight(0xfff0dc,.95);scene.add(sun,sun.target);
+  sun.castShadow=true;sun.shadow.mapSize.setScalar(small?2048:4096);sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;sun.shadow.radius=3;
+  Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:24});
+  const TINT={First:0xffc48a,Business:0xd9ccff,Economy:0xfff1dc};
+  const lamps=[0,1,2].map(()=>{const l=new T.PointLight(0xfff1dc,.3,6,2);scene.add(l);return l});
+  const sectionAt=(pos)=>pos>sections[0].z1?0:pos>sections[1].z1?1:2;
+  const picked=new Set();let pickedCls=null;
+
+  /* post-processing: ambient occlusion, bloom, vignette */
+  const quadCam=new T.OrthographicCamera(-1,1,1,-1,0,1),quadScene=new T.Scene(),quad=new T.Mesh(keep(new T.PlaneGeometry(2,2)));quadScene.add(quad);
+  const res=new T.Vector2();gl.getDrawingBufferSize(res);
+  const main=keep(new T.WebGLMultisampleRenderTarget(res.x,res.y));main.samples=4;main.texture.encoding=T.sRGBEncoding;
+  main.depthTexture=keep(new T.DepthTexture(res.x,res.y,T.UnsignedIntType));
+  const aoRT=keep(new T.WebGLRenderTarget(res.x,res.y));
+  const aoM=keep(new T.ShaderMaterial({defines:{AO_N:small?12:24},vertexShader:POST_VS,fragmentShader:AO_FS,uniforms:{tDepth:{value:main.depthTexture},proj:{value:cam.projectionMatrix},invProj:{value:cam.projectionMatrixInverse},res:{value:res}}}));
+  const finalM=keep(new T.ShaderMaterial({vertexShader:POST_VS,fragmentShader:FINAL_FS,uniforms:{tColor:{value:main.texture},tAO:{value:aoRT.texture},tDepth:{value:main.depthTexture},res:{value:res}}}));
+  gl.shadowMap.autoUpdate=false; /* the cabin is static, so shadows are computed once */
+
+  const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=(v)=>v*v*(3-2*v);
+  let z=0,tz=0,face=0,tFace=0,lookX=0,lookY=0,queued=0,then=0,sunAt=1e9,shown="",current=-1;
+  const range=()=>tFace?[NOSE+.7,-2.6]:[NOSE+2.8,-.5];
+
+  function frame(now){
+    queued=0;
+    const dt=Math.min(.1,then?(now-then)/1000:.016);then=now;
+    const k=still?1:1-Math.exp(-dt*4.5);
+    /* walk, but wait at a door until it has opened */
+    let step=(tz-z)*k;const pace=z>-.5?1.5:5;/* stroll while boarding */if(!still)step=clamp(step,-pace*dt,pace*dt);
+    let next=z+step;
+    for(const d of doors){
+      if(d.open>.9)continue;
+      if(z>=d.z+.5&&next<d.z+.5)next=d.z+.5;
+      if(z<=d.z-.5&&next>d.z-.5)next=d.z-.5;
+    }
+    z=next;face+=(tFace-face)*k;
+    let busy=Math.abs(tz-z)>.002||Math.abs(tFace-face)>.002,near=0;
+    for(const d of doors){
+      const dist=Math.abs(z-d.z),want=ease(clamp((4.2-dist)/1.8,0,1));
+      d.open+=(want-d.open)*(still?1:1-Math.exp(-dt*7));
+      if(Math.abs(want-d.open)>.004)busy=true;else d.open=want;
+      d.leaves.forEach(({leaf,side})=>leaf.position.x=side*(.275+d.open*.55));
+      near=Math.max(near,ease(clamp(1-dist/3,0,1)));
+    }
+
+    const at=sectionAt(z),visible=sections.map((_,i)=>i===at||doors.some((d)=>d.open>.02&&((d.a===at&&d.b===i)||(d.b===at&&d.a===i))));
+    sections.forEach((sec,i)=>{sec.root.visible=visible[i];sec.tags.visible=i===at});
+    if(at!==current){current=at;closePop();sectionChanged()}
+    if(visible.join()!==shown||Math.abs(z-sunAt)>1.2){
+      shown=visible.join();sunAt=z;
+      const c=z+(tFace?3:-3);sun.position.set(2.2,6,c+2.5);sun.target.position.set(0,0,c);sun.target.updateMatrixWorld();
+      gl.shadowMap.needsUpdate=true;
+    }
+    lamps.forEach((l,i)=>{const lz=z+(tFace?-1:1)*(1-i*3.6);l.position.set(0,2.7,lz);l.color.set(TINT[sections[sectionAt(lz)].name])});
+
+    const sec=sections[at],base=sec.name==="First"?-.54:-.46;
+    cam.position.set(0,2.28-near*.42,z);
+    cam.rotation.set(clamp(base*(1-near)-.14*near+lookY,-1.2,.35),face+lookX,0,"YXZ");
+    cam.updateMatrixWorld();
+    gl.setRenderTarget(main);gl.render(scene,cam);
+    quad.material=aoM;gl.setRenderTarget(aoRT);gl.render(quadScene,quadCam);
+    quad.material=finalM;gl.setRenderTarget(null);gl.render(quadScene,quadCam);
+    gl.autoClear=false;gl.render(labels,cam);gl.autoClear=true;
+    placePop();
+    if(busy)draw();else then=0;
+  }
+  const draw=()=>{queued||=requestAnimationFrame(frame)};
+  function walk(dist){tz=clamp(tz+(tFace?-dist:dist),...range());draw()} /* negative = ahead */
+  function goTo(name){
+    const sec=sections.find((q)=>q.name===name);
+    tz=clamp(tFace?sec.z1+1:sec.z0-.7,...range());lookX=lookY=0;draw();
+  }
+  function turn(){tFace=tFace?0:Math.PI;lookX=lookY=0;tz=clamp(tz,...range());sunAt=1e9;draw()}
+
+  /* interface */
+  const top=el("div","","cbar ctop",box),bar=el("div","","cbar",box);
+  const tabs=Object.keys(CABINS).map((name)=>btn(name+" \u00B7 from "+money(fareFor(name)),"",()=>goTo(name),top));
+  const note=el("div","","muted cnote",top);
+  const info=el("strong","","",bar);info.setAttribute("aria-live","polite");
+  btn("Forward","",()=>walk(-1.6),bar);
+  btn("Back up","",()=>walk(1.6),bar);
+  btn("Turn around","",turn,bar);
+  btn("Seat list","",()=>{setClass(pickedCls||sections[current].name);close();seats2D()},bar);
+  btn("Back to planes","",()=>{close();results()},bar);
+  const next=btn("Review and pay","go",()=>checkout(),bar);
+  function sectionChanged(){
+    const name=sections[current].name;
+    Object.keys(CABINS).forEach((n,i)=>{tabs[i].classList.toggle("on",n===name);tabs[i].setAttribute("aria-pressed",n===name)});
+    note.textContent=name+": "+CABINS[name].note+" \u00B7 scroll to walk";
+  }
+  function update(){
+    info.textContent=picked.size?pickedCls+" seats: "+[...picked].join(", "):"Choose "+trip.pax+" seat(s)";
+    next.disabled=picked.size!==trip.pax;draw();
+  }
+  function paint(id,on){
+    const s=seatsById[id];s.mesh.material=on?s.sel:s.up;s.sprite.material.map=tag(id,on?"sel":"free");
+  }
+  function toggle(id){
+    const s=seatsById[id];if(!s||s.taken)return;
+    if(picked.has(id)){picked.delete(id);paint(id,false)}
+    else{
+      /* one booking has one class: picking in another cabin starts again there */
+      if(pickedCls!==s.cls){picked.forEach((q)=>paint(q,false));picked.clear();pickedCls=s.cls}
+      if(picked.size>=trip.pax)return;
+      picked.add(id);paint(id,true);
+    }
+    update();
+  }
+
+  /* popup beside the seat */
+  let pop=null,popId=null;
+  const spot=new T.Vector3();
+  function closePop(){pop?.remove();pop=popId=null}
+  function placePop(){
+    if(!pop)return;
+    spot.copy(seatsById[popId].sprite.position).project(cam);
+    pop.hidden=spot.z>1||Math.abs(spot.x)>1.15||Math.abs(spot.y)>1.15;
+    if(innerWidth<700){pop.style.cssText="left:8px;right:8px;width:auto;bottom:"+(bar.offsetHeight+24)+"px";return}
+    const x=(spot.x+1)/2*innerWidth,y=(1-spot.y)/2*innerHeight,w=pop.offsetWidth,h=pop.offsetHeight;
+    const low=top.offsetHeight+20,high=Math.max(low,innerHeight-bar.offsetHeight-h-24);
+    pop.style.left=clamp(x+44+w<innerWidth?x+44:x-w-44,8,innerWidth-w-8)+"px";
+    pop.style.top=clamp(y-h/2,low,high)+"px";
+  }
+  function showPop(id){
+    closePop();
+    const s=seatsById[id],q=seatInfo(s.cls,id);popId=id;pop=el("div","","pop",box);
+    pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Seat "+id);
+    const head=el("div","","row",pop);el("strong","Seat "+id,"",head);el("strong",s.taken?"Booked":money(q.price),"",head);
+    el("div",s.cls+" \u00B7 "+q.pos+(q.front?" \u00B7 front row":""),"muted",pop);
+    const list=el("ul","","",pop);q.features.forEach((f)=>el("li",f,"",list));
+    if(!s.taken){
+      q.lines.forEach(([k,v])=>{const r=el("div","","row muted",pop);el("span",k,"",r);el("span",money(v),"",r)});
+      el("div","Plus 12% sample tax at payment","muted",pop);
+      const mine=picked.has(id),full=!mine&&pickedCls===s.cls&&picked.size>=trip.pax;
+      const act=btn(mine?"Remove seat":full?"Remove another seat first":"Select this seat",mine?"":"go",()=>{toggle(id);showPop(id)},pop);
+      act.disabled=full;
+      if(mine&&picked.size===trip.pax)btn("Review and pay","go",checkout,pop);
+    }
+    btn("Close","",closePop,pop);
+    placePop();
+  }
+
+  /* checkout without leaving the cabin */
+  function checkout(){
+    if(picked.size!==trip.pax)return;
+    closePop();setClass(pickedCls);
+    const ids=[...picked],veil=el("div","","veil",box),sheet=el("form","","sheet",veil);
+    sheet.setAttribute("role","dialog");sheet.setAttribute("aria-label","Payment");
+    el("h2","Payment","",sheet);
+    el("div",trip.plane+" \u00B7 "+trip.from.code+" to "+trip.to.code+" \u00B7 "+trip.date+" \u00B7 "+trip.dep+" \u2192 "+trip.arr,"muted",sheet);
+    const read=travellerFields(sheet,ids);
+    const total=bill(pickedCls,ids,sheet);
+    el("p","Demo only. Use made-up names. No card details are asked and no money is taken.","muted",sheet);
+    const pay=el("button","Pay "+money(total)+" with demo wallet","go",sheet);
+    btn("Back to seats","card",()=>veil.remove(),sheet);
+    sheet.onsubmit=(e)=>{
+      e.preventDefault();pay.disabled=true;pay.textContent="Processing...";
+      setTimeout(()=>{
+        if(!veil.isConnected)return;
+        read();trip.seats=ids;close();ticket();
+      },1200);
+    };
+    sheet.querySelector("input").focus();
+  }
+
+  const dom=gl.domElement,ray=new T.Raycaster();let from,last;
+  dom.tabIndex=0;dom.setAttribute("aria-label","Aircraft cabin. Up and down arrows walk, left and right look around.");
+  dom.onpointerdown=(e)=>{from=last=[e.clientX,e.clientY];dom.setPointerCapture(e.pointerId)};
+  dom.onpointercancel=()=>{last=null};
+  dom.onpointermove=(e)=>{
+    if(!last)return;
+    lookX=clamp(lookX+(e.clientX-last[0])*.004,-1.3,1.3);
+    /* on touch screens a vertical swipe walks, like scrolling */
+    if(e.pointerType==="touch")walk((e.clientY-last[1])*-.018);else lookY=clamp(lookY+(e.clientY-last[1])*.004,-.7,.7);
+    last=[e.clientX,e.clientY];draw();
+  };
+  dom.onpointerup=(e)=>{
+    last=null;if(!from||Math.hypot(e.clientX-from[0],e.clientY-from[1])>6)return;
+    ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);
+    const at=sections[current];
+    const hit=ray.intersectObjects(at.tags.children)[0]||ray.intersectObjects(pickables.filter((m)=>seatsById[m.userData.id].cls===at.name))[0];
+    if(hit)showPop(hit.object.userData.id);else closePop();
+  };
+  dom.onwheel=(e)=>{e.preventDefault();walk(clamp(e.deltaY*(e.deltaMode?30:1),-300,300)*.007)};
+  dom.onkeydown=(e)=>{
+    if(e.key==="ArrowUp")walk(-.9);else if(e.key==="ArrowDown")walk(.9);
+    else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){lookX=clamp(lookX+(e.key==="ArrowLeft"?.2:-.2),-1.3,1.3);draw()}
+    else return;
+    e.preventDefault();
+  };
+
+  function resize(){
+    cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?82:60;cam.updateProjectionMatrix();
+    gl.setSize(innerWidth,innerHeight);gl.getDrawingBufferSize(res);main.setSize(res.x,res.y);aoRT.setSize(res.x,res.y);draw();
+  }
+  function close(){
+    removeEventListener("resize",resize);cancelAnimationFrame(queued);queued=0;
+    labels.traverse((o)=>o.isSprite&&o.material.dispose());sun.shadow.map?.dispose();
+    kept.forEach((o)=>o.dispose());gl.dispose();gl.forceContextLoss();box.remove();
+  }
+  addEventListener("resize",resize);
+  /* start on the jet bridge and walk in; everyone boards through First */
+  z=still?-.7:3.4;tz=-.7;
+  resize();update();
+}
+function payment(){
+  page("Payment");
+  bill(trip.cls,trip.seats,$("panel"));
+  el("p","This is a demo. No card details are asked and no money is taken.","muted");
+  const pay=btn("Pay with demo wallet","go",()=>{pay.disabled=true;pay.textContent="Processing...";const id=run;setTimeout(()=>{if(id===run&&pay.isConnected)ticket()},1200)});
+  btn("Back","card",passengers);
+}
+function ticket(){
+  const bytes=crypto.getRandomValues(new Uint8Array(5));
+  const booking={pnr:"DEMO"+[...bytes].map((n)=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n%32]).join(""),
+    from:trip.from.code,to:trip.to.code,date:trip.date,dep:trip.dep,arr:trip.arr,plane:trip.plane,cls:trip.cls,
+    names:trip.names,ages:trip.ages,seats:trip.seats,email:trip.email,phone:trip.phone,
+    prices:trip.seats.map((id)=>seatInfo(trip.cls,id).price)};
+  const fare=booking.prices.reduce((a,b)=>a+b,0);booking.total=fare+Math.round(fare*.12);
+  const saved=saveBookings([booking,...loadBookings()]);
+  page("Booking confirmed (demo)");
+  el("p",saved?"Saved under My bookings on this device. No email or SMS is sent.":"This browser would not save the booking, so print it now. No email or SMS is sent.","muted");
+  passes(booking);
+  btn("Print boarding passes","go",()=>window.print());
+  btn("\u2708 Watch your flight","card",()=>fly());
+  btn("My bookings","card",myBookings);
+  btn("Book another flight","card",()=>{delete trip.names;delete trip.ages;results()});
+  fly();
+}
+function passes(b){
+  b.names.forEach((name,i)=>{
+    const p=el("div","","pass");
+    el("strong","SkyWay \u00B7 "+b.plane,"",p);
+    el("h2",b.from+" \u2708 "+b.to,"",p);
+    [["Passenger",name+" ("+b.ages[i]+")"],["Class",b.cls],["Date",b.date],["Departs",b.dep],["Arrives",b.arr],["Seat",b.seats[i]],["Seat price",money(b.prices[i])],["Booking ref",b.pnr]].forEach(([k,v])=>{const r=el("div","","row",p);el("span",k,"muted",r);el("strong",v,"",r)});
+    el("div","","bars",p);
+    el("strong","DEMO ONLY \u00B7 Not a valid ticket","",p);
+  });
+}
+function myBookings(){
+  stopFlight();marks.clearLayers();page("My bookings");
+  const list=loadBookings();
+  if(!list.length){el("p","No bookings on this device yet. Choose a destination to start.","muted");return}
+  list.forEach((b)=>{
+    el("h2",b.pnr+" \u00B7 "+money(b.total));
+    el("div",b.email+" \u00B7 "+b.phone,"muted");
+    passes(b);
+    let sure=false;
+    const cancel=btn("Cancel this booking","card",()=>{
+      if(!sure){sure=true;cancel.textContent="Tap again to confirm cancellation";return}
+      saveBookings(loadBookings().filter((q)=>q.pnr!==b.pnr));myBookings();
+    });
+  });
+  btn("Print","go",()=>window.print());
+}
+function help(){
+  stopFlight();page("Help and information");
+  [["How to book","Choose your cities, date, passengers and class. Pick an aircraft, walk through the cabin, tap a seat, then pay with the demo wallet."],
+   ["Baggage (sample rules)","7 kg cabin bag and 15 kg check-in bag for each passenger. Business and First: 30 kg check-in."],
+   ["Check-in (sample rules)","Online check-in opens 48 hours before departure. Reach the airport 2 hours early and carry photo ID."],
+   ["Cancellation","Open My bookings and cancel. In this demo there is no fee, and no money was ever taken."],
+   ["Your data","Names, ages and contact details stay in this browser. Cancelling a booking deletes them."],
+   ["About","SkyWay is a demonstration interface. It does not sell tickets, and its times and fares are made up."]
+  ].forEach(([title,text])=>{el("h3",title);el("p",text,"muted")});
+}
+
+const PLANE="M12 1c1 0 1.6 1.2 1.6 3v5l9 5.5v2l-9-2.8v5l2.4 2v1.6L12 21l-4 1.3v-1.6l2.4-2v-5l-9 2.8v-2l9-5.5V4c0-1.8.6-3 1.6-3z";
+const icon=(cls,color)=>L.divIcon({className:"plane "+cls,iconSize:[44,44],html:`<svg viewBox="0 0 24 24" width="44" height="44" fill="${color}" stroke="#fff" stroke-width=".6"><path d="${PLANE}"/></svg>`});
+function fly(){
+  stopFlight();
+  const id=run,{from,to,km}=trip;
+  const a=map.project(from.at,6),b=map.project(to.at,6),d=b.subtract(a);
+  let n=L.point(d.y,-d.x);if(n.y>0)n=n.multiplyBy(-1);
+  const c=a.add(b).divideBy(2).add(n.multiplyBy(.25));
+  const at=(t)=>map.unproject(a.multiplyBy((1-t)**2).add(c.multiplyBy(2*(1-t)*t)).add(b.multiplyBy(t*t)),6);
+  const path=Array.from({length:241},(_,i)=>at(i/240));
+  map.once("moveend",()=>{
+    if(id!==run)return;
+    L.polyline(path,{color:"#60a5fa",weight:12,opacity:.25}).addTo(air);
+    L.polyline(path,{color:"#2563eb",weight:3,className:"flow"}).addTo(air);
+    const done=L.polyline([],{color:"#f59e0b",weight:4}).addTo(air);
+    const shade=L.marker(from.at,{interactive:false,icon:icon("shadow","#000")}).addTo(air);
+    const plane=L.marker(from.at,{interactive:false,zIndexOffset:1000,icon:icon("","#1f2a44")}).addTo(air);
+    document.body.classList.add("flying");
+    const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let start;
+    const step=(now)=>{
+      start??=now;
+      const raw=still?1:Math.min((now-start)/12000,1),t=(1-Math.cos(Math.PI*raw))/2;
+      const h=Math.min(1,t/.2,(1-t)/.2),here=at(t);
+      const p=map.project(at(Math.max(0,t-.004)),8),q=map.project(at(Math.min(1,t+.004)),8);
+      const deg=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI+90;
+      plane.setLatLng(here);shade.setLatLng(here);
+      done.setLatLngs([...path.slice(0,Math.floor(t*240)+1),here]);
+      const s=plane.getElement().firstChild,g=shade.getElement().firstChild;
+      s.style.transform=`rotate(${deg}deg) scale(${.7+.5*h})`;
+      g.style.transform=`translate(${34*h}px,${34*h}px) rotate(${deg}deg) scale(.6)`;
+      $("phase").textContent=raw===1?"Landed at "+to.code:t<.04?"Takeoff":t<.2?"Climbing":t<.8?"Cruising":t<.96?"Descending":"Landing";
+      $("stats").textContent=`${Math.round(h*34000).toLocaleString()} ft \u00B7 ${raw===1?0:Math.round(250+h*550)} km/h \u00B7 ${Math.round(km*(1-t))} km left`;
+      $("bar").style.width=t*100+"%";
+      if(raw<1)frame=requestAnimationFrame(step);else document.body.classList.remove("flying"),map.flyTo(to.at,14,{duration:2.5});
+    };
+    frame=requestAnimationFrame(step);
+  });
+  fit(path);
+}
+$("to").onchange=showDestination;
+$("search").onsubmit=(e)=>{e.preventDefault();showDestination()};
+$("from").onchange=$("pax").onchange=$("cls").onchange=$("date").onchange=()=>{if(trip.to&&$("search").reportValidity()){stopFlight();choose(trip.to)}};
+$("mine").onclick=myBookings;
+$("help").onclick=help;
+</script>
+</body>
+</html>

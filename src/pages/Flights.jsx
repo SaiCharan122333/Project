@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { flights } from "../data/flightData";
 import Banner from "./Banner";
@@ -14,6 +14,25 @@ export default function Flights({ trip, onAdd }) {
   const [to, setTo] = useState(params.get("to") || "");
   const [order, setOrder] = useState("low");
   const [query, setQuery] = useState("");
+  // Show the quick list when a city was picked on the home page
+  const [tab, setTab] = useState(params.get("to") ? "list" : "3d");
+  const frame = useRef(null);
+
+  // When the 3D booking page saves a booking, add that flight to My Trip
+  useEffect(() => {
+    function receive(e) {
+      if (e.key !== "skyway-bookings") return;
+      const before = JSON.parse(e.oldValue || "[]");
+      const after = JSON.parse(e.newValue || "[]");
+      if (after.length <= before.length) return;
+      const b = after[0];
+      const title = `${b.from} to ${b.to}, ${b.plane}, seat ${b.seats.join(", ")}`;
+      onAdd({ id: b.pnr, type: "Flight", title, price: b.total });
+    }
+    window.addEventListener("storage", receive);
+    return () => window.removeEventListener("storage", receive);
+  }, [onAdd]);
+
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
 
   const results = flights
@@ -24,6 +43,19 @@ export default function Flights({ trip, onAdd }) {
   return (
     <>
       <Banner title="Pick your" accent="flight." icon="✈️" />
+
+      <div className="tabs">
+        <button className={tab === "3d" ? "on" : ""} onClick={() => setTab("3d")}>Map and 3D seats</button>
+        <button className={tab === "list" ? "on" : ""} onClick={() => setTab("list")}>Quick list</button>
+      </div>
+
+      {tab === "3d" ? (
+        <div className="skyway">
+          <button onClick={() => frame.current.requestFullscreen?.()}>⛶ Full screen</button>
+          <iframe ref={frame} src="/skyway.html" title="Flight booking with map and seats" allow="fullscreen" />
+        </div>
+      ) : (
+        <>
 
       <input
         className="searchbar"
@@ -85,6 +117,8 @@ export default function Flights({ trip, onAdd }) {
           );
         })}
       </ul>
+        </>
+      )}
     </>
   );
 }

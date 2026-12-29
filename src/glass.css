@@ -69,3 +69,12 @@ nav a.active .badge { background: var(--accent); color: #fff; }
   background: radial-gradient(240px circle at var(--mx, -400px) var(--my, -400px), rgb(255 255 255 / 0.3), transparent 62%);
 }
 @media (max-width: 600px) { nav { width: calc(100% - 16px); border-radius: 24px; } }
+
+/* Map and 3D seat booking */
+main:has(.skyway) { max-width: 1240px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.tabs button, .skyway > button { padding: 10px 18px; font: inherit; color: var(--ink); background: var(--glass-strong); border: 1px solid var(--edge); border-radius: 99px; cursor: pointer; }
+.tabs button.on { background: var(--btn); color: #fff; }
+.skyway > button { margin-bottom: 10px; }
+.skyway iframe { display: block; width: 100%; height: max(82vh, 640px); border: 1px solid var(--edge); border-radius: 26px; box-shadow: 0 12px 32px var(--shade); background: #fff; }
+.skyway iframe:fullscreen { border-radius: 0; }
