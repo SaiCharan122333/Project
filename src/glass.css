@@ -92,3 +92,11 @@ main:has(.skyway) { max-width: 1240px; }
 .filters .button { align-self: end; font: inherit; cursor: pointer; }
 .rooms .button { font: inherit; cursor: pointer; }
 .rooms .button:disabled { opacity: 0.55; cursor: default; }
+
+/* Address search */
+.filters:has(.search) { position: relative; z-index: 20; width: auto; }
+.search { position: relative; flex: 1 1 240px; }
+.search input { box-sizing: border-box; width: 100%; padding: 10px 16px; font: inherit; }
+.search ul { position: absolute; top: 100%; right: 0; left: 0; margin: 6px 0 0; padding: 4px; list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px var(--shade); }
+.search li button { width: 100%; padding: 10px 12px; color: var(--ink); font: inherit; text-align: left; background: none; border: 0; border-radius: 10px; cursor: pointer; }
+.search li button:hover { background: var(--glass-strong); }

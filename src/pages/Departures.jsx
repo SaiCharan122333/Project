@@ -49,6 +49,7 @@ export default function Departures() {
         />
       ))}
       <div className="departures-inner">
+        <div className="departures-main">
         <h1>Where are you flying?</h1>
         <p>Choose a city from the board, then add a hotel and a cab.</p>
         <div className="board" onMouseLeave={() => setPaused(false)}>
@@ -72,6 +73,18 @@ export default function Departures() {
             </button>
           ))}
         </div>
+        </div>
+        <figure className="portrait">
+          {board.map((f, i) => (
+            <img
+              key={f.to}
+              src={`/photos/${f.to.toLowerCase()}.jpg`}
+              alt={i === active ? f.to : ""}
+              className={i === active ? "on" : ""}
+            />
+          ))}
+          <figcaption>Flying to {board[active].to}</figcaption>
+        </figure>
       </div>
     </section>
   );
