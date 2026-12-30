@@ -1,0 +1,21 @@
+main:has(.departures) { max-width: none; padding: 12px 0 32px; }
+.departures ~ .rail { max-width: 900px; margin: 32px auto 0; }
+.departures { position: relative; display: grid; align-content: center; min-height: 85vh; margin: 0 16px; padding: 40px 20px; overflow: hidden; color: #fff; border-radius: 32px; }
+.shot { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1s; }
+.shot.on { opacity: 1; }
+.departures::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(8 10 30 / 0.4), rgb(8 10 30 / 0.75)); }
+.departures-inner { position: relative; z-index: 1; width: min(780px, 100%); margin: 0 auto; }
+.departures h1 { margin: 0 0 8px; font-size: clamp(2.6rem, 8vw, 5.5rem); line-height: 0.95; text-shadow: 0 4px 24px #0008; }
+.departures p { margin: 0 0 24px; font-size: 1.15rem; }
+.board { padding: 10px; background: rgb(10 12 26 / 0.84); border: 1px solid rgb(255 255 255 / 0.2); border-radius: 20px; box-shadow: 0 30px 60px rgb(0 0 0 / 0.45); }
+.board-row { display: grid; grid-template-columns: 5.4em 10.6em 10.6em 1fr; align-items: center; gap: 10px; width: 100%; padding: 8px; color: #a9d4ff; font: 700 1.05rem var(--display, system-ui); text-align: left; background: none; border: 0; border-radius: 10px; cursor: pointer; }
+.board-head { color: #b4b9da; font-size: 0.85rem; cursor: default; }
+.board-row.on { color: #fff; background: rgb(56 150 255 / 0.45); }
+.flaps { display: inline-flex; gap: 2px; white-space: nowrap; }
+.flaps i { display: inline-grid; place-items: center; width: 0.84em; height: 1.6em; font-style: normal; background: linear-gradient(#292d4a 49%, #0d0f22 50%, #1f2340 51%); border-radius: 3px; animation: flap 0.5s ease var(--d) backwards; }
+@keyframes flap { from { transform: rotateX(-90deg); opacity: 0; } }
+@media (max-width: 700px) {
+  .departures { margin: 0 8px; padding: 28px 10px; }
+  .board-row { grid-template-columns: 4.6em 1fr auto; gap: 6px; padding: 8px 4px; font-size: 0.76rem; }
+  .board-row > :nth-child(2) { display: none; }
+}

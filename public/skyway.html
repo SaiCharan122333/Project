@@ -10,10 +10,10 @@
 *{box-sizing:border-box}body{margin:0;font-family:Quicksand,sans-serif;color:#1f2a44;height:100vh;overflow:hidden}
 #map{position:absolute;inset:0;z-index:0}.leaflet-tile-pane{filter:saturate(.75) brightness(1.04)}
 .box{position:absolute;z-index:2;background:#fff;box-shadow:0 12px 36px rgba(31,42,68,.2)}
-#search{top:12px;left:50%;transform:translateX(-50%);width:min(940px,96%);display:flex;gap:10px;align-items:end;padding:12px 16px;border-radius:16px;border-top:6px solid #ffd200}
+#search{top:12px;left:50%;transform:translateX(-50%);width:min(940px,96%);display:flex;gap:10px;align-items:end;padding:12px 16px;border-radius:16px;border-top:6px solid #5ab0ff}
 #search label{flex:1;min-width:0;font-size:12px;color:#66708a;font-weight:700}
 input,select,button{font:inherit;border-radius:10px;border:1px solid #dde2ee;padding:9px;width:100%;background:#fff;color:inherit}
-button{cursor:pointer;font-weight:700}.go{background:#ffd200;border-color:#ffd200}#search .go{width:auto;padding:10px 22px}
+button{cursor:pointer;font-weight:700}.go{background:#5ab0ff;border-color:#5ab0ff}#search .go{width:auto;padding:10px 22px}
 button:disabled{opacity:.35;cursor:default}
 #panel{right:12px;top:110px;bottom:24px;width:360px;overflow:auto;border-radius:16px;padding:16px;animation:in .4s}
 #panel[hidden],#hud[hidden]{display:none}h2{font-size:18px;margin:0 0 10px}
@@ -24,8 +24,8 @@ button:disabled{opacity:.35;cursor:default}
 .pass{border:2px dashed #2563eb;border-radius:14px;padding:14px;margin-bottom:10px}
 .bars{height:40px;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 5px,#111 5px 9px,#fff 9px 11px)}
 #hud{left:12px;bottom:24px;width:min(440px,calc(100% - 400px));padding:12px 16px;border-radius:14px;background:#1f2a44;color:#fff}
-#bar{height:6px;background:#ffd200;border-radius:3px;width:0;margin-top:8px}
-.code{background:#ffd200;border:2px solid #1f2a44;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px}
+#bar{height:6px;background:#5ab0ff;border-radius:3px;width:0;margin-top:8px}
+.code{background:#5ab0ff;border:2px solid #1f2a44;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px}
 .plane{background:none;border:0}.shadow{opacity:.2}
 .flow{stroke-dasharray:2 12;animation:flow 1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-14}}@keyframes in{from{opacity:0;translate:30px}}
@@ -37,7 +37,7 @@ button:disabled{opacity:.35;cursor:default}
 .plane-card svg{display:block;margin-bottom:6px}
 #search button{width:auto;white-space:nowrap}h3{font-size:14px;margin:12px 0 4px}
 @media print{body{height:auto;overflow:visible}body>*:not(#panel){display:none!important}#panel{position:static;width:auto;height:auto;overflow:visible;box-shadow:none;animation:none}#panel button{display:none}.pass{break-inside:avoid}.bars{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-.pop{position:absolute;width:260px;max-height:62%;overflow:auto;background:#fff;border-radius:14px;padding:14px;box-shadow:0 12px 36px rgba(0,0,0,.35);border-top:6px solid #ffd200}
+.pop{position:absolute;width:260px;max-height:62%;overflow:auto;background:#fff;border-radius:14px;padding:14px;box-shadow:0 12px 36px rgba(0,0,0,.35);border-top:6px solid #5ab0ff}
 .pop[hidden]{display:none}.pop ul{margin:8px 0;padding-left:18px;font-size:13px}.pop button{margin-top:8px}
 .veil{position:absolute;inset:0;background:rgba(15,23,42,.6);display:flex;padding:12px;overflow:auto}
 .sheet{margin:auto;width:min(400px,100%);background:#fff;border-radius:16px;padding:18px}
@@ -120,7 +120,7 @@ function planeArt(pl){
   return `<svg viewBox="0 0 300 100" width="100%" aria-hidden="true">
   <path d="M${x+8} ${top+6}L${x+4} 6h18l30 ${top-4}z" fill="#1f2a44"/>
   <path d="M${x} ${top+9}Q${x+22} ${top} ${x+50} ${top}H${e-34}Q${e-6} ${top+2} ${e} ${50+2}Q${e-6} ${bot} ${e-34} ${bot}H${x+70}Q${x+30} ${bot-3} ${x} ${top+15}z" fill="#fff" stroke="#8b96ad" stroke-width="1.5"/>
-  <path d="M${x+40} ${bot-4}H${e-14}" stroke="#ffd200" stroke-width="3"/>
+  <path d="M${x+40} ${bot-4}H${e-14}" stroke="#5ab0ff" stroke-width="3"/>
   <g fill="#5b7fc7">${windows}</g>
   <path d="M${e-24} ${top+4}q12 1 17 9h-15z" fill="#1f2a44"/>
   <text x="${x+pl.len*.5}" y="${bot-8}" text-anchor="middle" font-size="${Math.min(14,h*.38)}" font-weight="700" fill="#1f2a44">${pl.name}</text>
@@ -380,7 +380,7 @@ function cabin(){
   const plane=(w,h,m,x,y,z,parent)=>put(geo(["p",w,h].join(),()=>new T.PlaneGeometry(w,h)),m,x,y,z,parent,false);
   const group=(parent,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
   const screenC=canvas(512,288,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,"#0b1a3a");g.addColorStop(1,"#1d6fa5");x.fillStyle=g;x.fillRect(0,0,w,h);
-    x.strokeStyle="#ffd200";x.lineWidth=5;x.setLineDash([12,9]);x.beginPath();x.moveTo(70,220);x.quadraticCurveTo(256,40,440,150);x.stroke();
+    x.strokeStyle="#5ab0ff";x.lineWidth=5;x.setLineDash([12,9]);x.beginPath();x.moveTo(70,220);x.quadraticCurveTo(256,40,440,150);x.stroke();
     x.fillStyle="#fff";x.font="bold 44px sans-serif";x.fillText(trip.from.code,42,262);x.fillText(trip.to.code,400,196);x.font="26px sans-serif";x.fillText("SkyWay",22,40)});
   const screenM=keep(new T.MeshBasicMaterial({map:tex(screenC),color:lin(0xdddddd)}));
   const screen=(w,h,x,y,z,parent)=>{soft(w+.04,h+.04,.035,.012,M.black,x,y,z,parent);plane(w,h,screenM,x,y,z+.019,parent)};
@@ -468,7 +468,7 @@ function cabin(){
   /* seat tags */
   const tagTex={};
   const tag=(id,state)=>tagTex[id+state]??(tagTex[id+state]=tex(canvas(128,72,(x)=>{
-    x.fillStyle={free:"#ffffff",sel:"#ffd200",taken:"#6b7280"}[state];x.beginPath();x.moveTo(18,4);x.arcTo(124,4,124,68,16);x.arcTo(124,68,4,68,16);x.arcTo(4,68,4,4,16);x.arcTo(4,4,124,4,16);x.fill();
+    x.fillStyle={free:"#ffffff",sel:"#5ab0ff",taken:"#6b7280"}[state];x.beginPath();x.moveTo(18,4);x.arcTo(124,4,124,68,16);x.arcTo(124,68,4,68,16);x.arcTo(4,68,4,4,16);x.arcTo(4,4,124,4,16);x.fill();
     x.fillStyle=state==="taken"?"#e5e7eb":"#1f2a44";x.font="bold 38px sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(state==="taken"?"\u2715":id,64,38)})));
 
   /* one aircraft: Economy at the back, then Business, then First towards the nose */
@@ -573,7 +573,7 @@ function cabin(){
 
   /* partitions with sliding doors */
   const partM=std(0xd8d4cc,{roughness:.5,side:T.DoubleSide,envMapIntensity:.4});
-  const sign=(text)=>keep(new T.MeshBasicMaterial({map:tex(canvas(512,96,(x,w,h)=>{x.fillStyle="#141a2e";x.fillRect(0,0,w,h);x.fillStyle="#ffd200";x.font="bold 44px sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(text,w/2,h/2+2)}))}));
+  const sign=(text)=>keep(new T.MeshBasicMaterial({map:tex(canvas(512,96,(x,w,h)=>{x.fillStyle="#141a2e";x.fillRect(0,0,w,h);x.fillStyle="#5ab0ff";x.font="bold 44px sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(text,w/2,h/2+2)}))}));
   for(let i=-1;i<sections.length-1;i++){
     const dz=i<0?TAIL:sections[i].z1,wall=new T.Group();
     put(geo("partition",()=>{

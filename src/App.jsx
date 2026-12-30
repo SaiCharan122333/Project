@@ -13,6 +13,8 @@ import "./glass.css";
 import "./polish.css";
 import { RouteDetails, NotFound, Footer } from "./pages/Extras";
 
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
 const links = [
   ["/", "Home"],
   ["/flights", "Flights"],
@@ -81,15 +83,28 @@ export default function App() {
     setUser(null);
   }
 
-  // Dark mode, remembered in the browser
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-  );
+  // Follow the device's light or dark setting until the button is used
+  const [choice, setChoice] = useState(() => localStorage.getItem("theme-choice"));
+  const [systemDark, setSystemDark] = useState(darkQuery.matches);
+  const theme = choice || (systemDark ? "dark" : "light");
+
+  useEffect(() => {
+    const update = (e) => setSystemDark(e.matches);
+    darkQuery.addEventListener("change", update);
+    return () => darkQuery.removeEventListener("change", update);
+  }, []);
+
+  function toggleTheme() {
+    const next = theme === "light" ? "dark" : "light";
+    const matchesDevice = next === (systemDark ? "dark" : "light");
+    setChoice(matchesDevice ? null : next);
+    if (matchesDevice) localStorage.removeItem("theme-choice");
+    else localStorage.setItem("theme-choice", next);
+  }
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("theme", theme);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0a0c20" : "#e4eaff");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#071126" : "#e3efff");
   }, [theme]);
 
   return (
@@ -113,7 +128,7 @@ export default function App() {
         <button
           className="theme-toggle"
           aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+          onClick={toggleTheme}
         >
           {theme === "light" ? "🌙" : "☀️"}
         </button>

@@ -1,5 +1,5 @@
 /* Little details: type, focus, motion and small screens */
-:root { --display: "Bricolage Grotesque", "Segoe UI Variable", system-ui, sans-serif; accent-color: var(--btn); scrollbar-color: var(--btn) transparent; }
+:root { --display: "Outfit", "Segoe UI Variable", system-ui, sans-serif; accent-color: var(--btn); scrollbar-color: var(--btn) transparent; }
 html { scroll-behavior: smooth; scroll-padding-top: 90px; }
 h1, h2, h3, .brand, .card strong { font-family: var(--display); letter-spacing: -0.02em; text-wrap: balance; }
 h1 { line-height: 1.05; }
@@ -27,3 +27,10 @@ footer a { color: inherit; }
   nav a, .signout { flex: none; white-space: nowrap; }
   .mapbox { height: 300px; }
 }
+
+/* Calmer motion, and red kept for warnings */
+.track span, .bunting i { animation: none; }
+.error { color: #c5221f; }
+:root[data-theme="dark"] .error { color: #ff8a80; }
+[aria-invalid="true"], .bar div.over { border-color: #d93025 !important; }
+.bar div.over { background: #d93025; }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import Departures from "./Departures";
 import "./Home.css";
 
 // Change this list to change the cards and tags
@@ -12,33 +13,6 @@ const places = [
 ];
 
 const photo = (city) => `url(/photos/${city.toLowerCase()}.jpg)`;
-
-function CardStack() {
-  const [front, setFront] = useState(0);
-  const next = () => setFront((i) => (i + 1) % places.length);
-
-  // Show the next card every 2.5 seconds
-  useEffect(() => {
-    const timer = setTimeout(() => setFront((front + 1) % places.length), 2500);
-    return () => clearTimeout(timer);
-  }, [front]);
-
-  return (
-    <div className="stack">
-      {places.map((p, i) => (
-        <button
-          key={p.city}
-          className="card"
-          style={{ "--pos": (i - front + places.length) % places.length, "--c": p.color, "--photo": photo(p.city) }}
-          onClick={next}
-        >
-          <strong>{p.city}</strong>
-          <span>{p.tag}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function Rail() {
   const [active, setActive] = useState(0);
@@ -83,14 +57,7 @@ function Rail() {
 export default function Home() {
   return (
     <>
-      <div className="hero">
-        <div>
-          <h1>Find your <em>next trip.</em></h1>
-          <p>Pick a flight, a hotel and a cab, then see the total cost.</p>
-          <Link className="button" to="/flights">Search flights</Link>
-        </div>
-        <CardStack />
-      </div>
+      <Departures />
       <Rail />
     </>
   );

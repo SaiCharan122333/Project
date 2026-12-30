@@ -1,12 +1,12 @@
 /* Liquid glass look. Remove the import in App.jsx to get the old look back. */
 :root {
-  --bg: #e4eaff; --ink: #11133a; --accent: #e8336d; --pop: #0668d9; --btn: #0a6fe8;
+  --bg: #e3efff; --ink: #0b1b3a; --accent: #0a63d8; --pop: #06789a; --btn: #0a6fe8;
   --glass: rgb(255 255 255 / 0.36); --glass-strong: rgb(255 255 255 / 0.62); --edge: rgb(255 255 255 / 0.8);
   --line: rgb(255 255 255 / 0.65); --card: var(--glass); --shade: rgb(40 46 110 / 0.16);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", sans-serif;
 }
 :root[data-theme="dark"] {
-  --bg: #0a0c20; --ink: #f4f5ff; --accent: #ff7aa6; --pop: #64d2ff; --btn: #0a6fe8;
+  --bg: #071126; --ink: #f4f5ff; --accent: #6cb6ff; --pop: #4fd8e8; --btn: #0a6fe8;
   --glass: rgb(255 255 255 / 0.07); --glass-strong: rgb(255 255 255 / 0.17); --edge: rgb(255 255 255 / 0.24);
   --line: rgb(255 255 255 / 0.18); --shade: rgb(0 0 0 / 0.45);
 }
@@ -16,11 +16,11 @@ body, :root[data-theme="dark"] body { background: none; }
 body::before {
   content: ""; position: fixed; inset: -20%; z-index: -1;
   background:
-    radial-gradient(circle at 22% 28%, #ff8fbb 0, transparent 30%),
+    radial-gradient(circle at 22% 28%, #6ea8ff 0, transparent 30%),
     radial-gradient(circle at 78% 22%, #6fd3ff 0, transparent 32%),
-    radial-gradient(circle at 68% 76%, #a98bff 0, transparent 34%),
-    radial-gradient(circle at 18% 82%, #ffcb6b 0, transparent 28%);
-  animation: flow 16s ease-in-out infinite alternate;
+    radial-gradient(circle at 68% 76%, #8ea2ff 0, transparent 34%),
+    radial-gradient(circle at 18% 82%, #9be7f5 0, transparent 28%);
+  animation: flow 34s ease-in-out infinite alternate;
 }
 :root[data-theme="dark"] body::before { opacity: 0.55; }
 @keyframes flow { to { transform: translate(7%, -6%) rotate(10deg) scale(1.12); } }
@@ -82,7 +82,7 @@ main:has(.skyway) { max-width: 1240px; }
 /* Maps, room picker and ride status */
 .mapbox { position: relative; z-index: 0; height: 380px; margin-bottom: 16px; border: 1px solid var(--edge); border-radius: 26px; box-shadow: 0 12px 32px var(--shade); }
 .pin span { position: absolute; transform: translate(-50%, -100%); padding: 4px 10px; white-space: nowrap; font-weight: 700; color: #fff; background: #0a6fe8; border: 2px solid #fff; border-radius: 99px; box-shadow: 0 4px 10px #0004; }
-.pin.drop span { background: #e8336d; }
+.pin.drop span { background: #06789a; }
 .pin.car span { transform: translate(-50%, -50%); background: none; border: 0; box-shadow: none; font-size: 32px; }
 .rooms, .ride { margin-bottom: 16px; }
 .floor { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
