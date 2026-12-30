@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import L from "leaflet";
 import { cabs, BASE_FARE } from "../data/cabData";
 import Banner from "./Banner";
 import MapView from "./MapView";
 import PlaceSearch from "./PlaceSearch";
+import { searchPlaces, findRoute } from "./geo";
 import { pin } from "./mapPin";
 import "./search.css";
 
@@ -15,38 +16,20 @@ const cities = {
   Delhi: [28.6139, 77.209],
 };
 
+const empty = { text: "", place: null };
+
 export default function Cabs({ trip, onAdd }) {
   const [city, setCity] = useState("Vijayawada");
-  const [pickup, setPickup] = useState(null);
-  const [drop, setDrop] = useState(null);
+  const [from, setFrom] = useState(empty);
+  const [to, setTo] = useState(empty);
   const [route, setRoute] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ride, setRide] = useState(null);
   const [progress, setProgress] = useState(0);
-  const [round, setRound] = useState(0);
-
-  // Ask OSRM for the real road route between the two places
-  useEffect(() => {
-    if (!pickup || !drop) return;
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const url = `https://router.project-osrm.org/route/v1/driving/${pickup.lng},${pickup.lat};${drop.lng},${drop.lat}?overview=full&geometries=geojson`;
-        const data = await (await fetch(url, { signal: controller.signal })).json();
-        if (data.code !== "Ok") throw new Error(data.code);
-        const best = data.routes[0];
-        setRoute({
-          km: Math.max(0.1, Math.round(best.distance / 100) / 10),
-          mins: Math.round(best.duration / 60),
-          path: best.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
-        });
-      } catch (e) {
-        if (e.name !== "AbortError") setError("Couldn’t find a road route. Try different places.");
-      }
-    }
-    load();
-    return () => controller.abort();
-  }, [pickup, drop]);
+  const latest = useRef(0); // ignores answers to older searches
+  const pickup = from.place;
+  const drop = to.place;
 
   const draw = useCallback(
     (map) => {
@@ -90,18 +73,50 @@ export default function Cabs({ trip, onAdd }) {
   );
 
   // Any change of place needs a fresh route
-  function choose(set, place) {
-    set(place);
+  function clear() {
+    latest.current += 1;
     setRoute(null);
     setRide(null);
+    setBusy(false);
     setError("");
     setProgress(0);
   }
 
   function reset() {
-    choose(setPickup, null);
-    setDrop(null);
-    setRound(round + 1);
+    clear();
+    setFrom(empty);
+    setTo(empty);
+  }
+
+  // Uses the picked suggestion, or the best match for whatever was typed
+  async function find(start, end) {
+    clear();
+    if (!start.text.trim() || !end.text.trim()) return setError("Type both a pickup and a drop place.");
+    const id = latest.current;
+    setBusy(true);
+    try {
+      const a = start.place || (await searchPlaces(start.text, cities[city], true))[0];
+      const b = end.place || (await searchPlaces(end.text, cities[city], true))[0];
+      if (id !== latest.current) return;
+      if (!a || !b) return setError(`Couldn’t find “${a ? end.text : start.text}”. Add the area or city name.`);
+      setFrom({ text: a.label, place: a });
+      setTo({ text: b.label, place: b });
+      const best = await findRoute(a, b);
+      if (id === latest.current) setRoute(best);
+    } catch {
+      if (id === latest.current) setError("The map services didn’t answer. Check your internet and try again.");
+    } finally {
+      if (id === latest.current) setBusy(false);
+    }
+  }
+
+  function pick(isPickup, place) {
+    const next = { text: place.label, place };
+    const start = isPickup ? next : from;
+    const end = isPickup ? to : next;
+    clear();
+    (isPickup ? setFrom : setTo)(next);
+    if (start.place && end.place) find(start, end);
   }
 
   const tripId = (cab) => `${cab.id}-${route.km}-${drop.lat.toFixed(4)}`;
@@ -113,8 +128,8 @@ export default function Cabs({ trip, onAdd }) {
     setRide(cab);
   }
 
-  let hint = "Search for your pickup and drop places.";
-  if (pickup && drop) hint = "Finding the road route…";
+  let hint = "Type your pickup and drop, then press Find route.";
+  if (busy) hint = "Finding the road route…";
   if (route) hint = `${route.km} km by road, about ${route.mins} min without traffic.`;
   if (error) hint = error;
 
@@ -122,7 +137,7 @@ export default function Cabs({ trip, onAdd }) {
     <>
       <Banner title="Pick your" accent="cab." icon="🚕" />
 
-      <div className="filters">
+      <form className="filters" onSubmit={(e) => { e.preventDefault(); find(from, to); }}>
         <label>
           City
           <select value={city} onChange={(e) => { setCity(e.target.value); reset(); }}>
@@ -131,10 +146,15 @@ export default function Cabs({ trip, onAdd }) {
             ))}
           </select>
         </label>
-        <PlaceSearch key={`p${round}`} label="Pickup" near={cities[city]} onPick={(p) => choose(setPickup, p)} />
-        <PlaceSearch key={`d${round}`} label="Drop" near={cities[city]} onPick={(p) => choose(setDrop, p)} />
-        <button className="button" onClick={reset}>New ride</button>
-      </div>
+        <PlaceSearch label="Pickup" near={cities[city]} value={from.text}
+          onType={(text) => { clear(); setFrom({ text, place: null }); }}
+          onPick={(place) => pick(true, place)} />
+        <PlaceSearch label="Drop" near={cities[city]} value={to.text}
+          onType={(text) => { clear(); setTo({ text, place: null }); }}
+          onPick={(place) => pick(false, place)} />
+        <button className="button" type="submit" disabled={busy}>{busy ? "Finding…" : "Find route"}</button>
+        <button className="button" type="button" onClick={reset}>New ride</button>
+      </form>
 
       <p role="status">{hint}</p>
       <MapView center={cities[city]} zoom={12} draw={draw} />
