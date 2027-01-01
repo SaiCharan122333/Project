@@ -1,9 +1,14 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
+import { BRAND } from "../config";
 
 const names = {
-  "/flights": "Flights", "/hotels": "Hotels", "/cabs": "Cabs",
-  "/trip": "My Trip", "/bookings": "Bookings", "/signin": "Sign in",
+  "/flights": "Flights",
+  "/hotels": "Hotels",
+  "/cabs": "Rides & Transfers",
+  "/trip": "My Trip",
+  "/bookings": "Bookings",
+  "/signin": "Sign in",
 };
 
 // Names the browser tab and starts each page at the top
@@ -11,8 +16,8 @@ export function RouteDetails() {
   const { pathname } = useLocation();
   useEffect(() => {
     document.title = names[pathname]
-      ? `${names[pathname]} | Travel Booking Planner`
-      : "Travel Booking Planner | Flights, Hotels and Cabs";
+      ? `${names[pathname]} | ${BRAND.name}`
+      : `${BRAND.name} | ${BRAND.tagline}`;
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
   return null;
@@ -31,8 +36,10 @@ export function NotFound() {
 export function Footer() {
   return (
     <footer>
-      <p>A student project with sample data. No real tickets, rooms or payments.</p>
-      <p><Link to="/flights">Flights</Link> | <Link to="/hotels">Hotels</Link> | <Link to="/cabs">Cabs</Link></p>
+      <p>{BRAND.name} — Interactive travel planning demo with sample fares & FX rates. No real tickets, rooms or payments.</p>
+      <p>
+        <Link to="/flights">Flights</Link> · <Link to="/hotels">Hotels</Link> · <Link to="/cabs">Rides</Link> · <Link to="/trip">My Trip</Link>
+      </p>
     </footer>
   );
 }

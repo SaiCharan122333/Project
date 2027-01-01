@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { destinations, getCityBackdrop } from "../data/destinations";
 import Departures from "./Departures";
 import "./Home.css";
 
-// Change this list to change the cards and tags
-const places = [
-  { city: "Hyderabad", tag: "Biryani and forts", color: "#9d2a3c" },
-  { city: "Bengaluru", tag: "Gardens and cafés", color: "#2f6b4f" },
-  { city: "Mumbai", tag: "Sea and city lights", color: "#1f4e8c" },
-  { city: "Delhi", tag: "History at every turn", color: "#a85a17" },
-  { city: "Vijayawada", tag: "River and temples", color: "#5b3a8e" },
-];
-
-const photo = (city) => `url(/photos/${city.toLowerCase()}.jpg)`;
+const featuredCities = ["Tokyo", "London", "Paris", "Singapore", "Dubai", "Hyderabad", "Mumbai"];
+const places = featuredCities
+  .map((name) => destinations.find((d) => d.city === name))
+  .filter(Boolean);
 
 function Rail() {
   const [active, setActive] = useState(0);
@@ -23,11 +18,13 @@ function Rail() {
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => entry.isIntersecting && entry.target.classList.add("in"),
-      { threshold: 0.2 }
+      { threshold: 0.15 }
     );
-    observer.observe(section.current);
+    if (section.current) observer.observe(section.current);
     return () => observer.disconnect();
   }, []);
+
+  const selected = places[active];
 
   return (
     <section ref={section} className="rail">
@@ -37,18 +34,23 @@ function Rail() {
           <button
             key={p.city}
             className={i === active ? "tag open" : "tag"}
-            style={{ "--c": p.color, "--photo": photo(p.city) }}
+            style={{ "--c": p.color, "--photo": getCityBackdrop(p.city) }}
             onMouseEnter={() => setActive(i)}
             onFocus={() => setActive(i)}
-            onClick={() => navigate(`/flights?to=${p.city}`)}
+            onClick={() => navigate(`/flights?to=${encodeURIComponent(p.city)}`)}
           >
-            <span>{p.city}</span>
+            <span>
+              <strong>{p.city}</strong>
+              <small>{p.code}</small>
+            </span>
           </button>
         ))}
       </div>
-      <p>{places[active].tag}</p>
-      <Link className="button" to={`/flights?to=${places[active].city}`}>
-        Fly to {places[active].city}
+      <p>
+        <strong>{selected.country}</strong> · {selected.tag} · Plug: {selected.plug}
+      </p>
+      <Link className="button" to={`/flights?to=${encodeURIComponent(selected.city)}`}>
+        Fly to {selected.city}
       </Link>
     </section>
   );

@@ -59,7 +59,7 @@ export default function SignIn({ onSignIn }) {
   return (
     <div className="signin">
       <div>
-        <p className="brand">Travel Planner ✈️</p>
+        <p className="brand">Wayfare ✈️</p>
         <p className="pill"><strong>3 in 1</strong>Flights, hotels and cabs</p>
         <h1>Plan your whole trip in one go</h1>
         <p>Sign in and we’ll fill in your booking details for you.</p>

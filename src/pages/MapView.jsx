@@ -2,25 +2,42 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-// draw(map) adds things to the map and returns a function that removes them
-export default function MapView({ center, zoom, draw }) {
+const OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_ATTR = "&copy; OpenStreetMap contributors";
+
+// Free keyless OpenStreetMap tiles; dark mode is styled cleanly in CSS via .leaflet-tile-pane
+export default function MapView({ center, zoom, draw, onMapClick }) {
   const box = useRef(null);
   const map = useRef(null);
+  const clickHandler = useRef(onMapClick);
+
+  useEffect(() => {
+    clickHandler.current = onMapClick;
+  }, [onMapClick]);
 
   useEffect(() => {
     const m = L.map(box.current);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
+    L.tileLayer(OSM_TILES, {
+      attribution: TILE_ATTR,
+      maxZoom: 19,
     }).addTo(m);
+
+    m.on("click", (e) => {
+      if (clickHandler.current) clickHandler.current(e.latlng);
+    });
+
     map.current = m;
     return () => m.remove();
   }, []);
 
   useEffect(() => {
-    map.current.setView(center, zoom);
+    if (map.current) map.current.setView(center, zoom);
   }, [center, zoom]);
 
-  useEffect(() => draw(map.current), [draw]);
+  useEffect(() => {
+    if (!map.current) return undefined;
+    return draw(map.current);
+  }, [draw]);
 
-  return <div className="mapbox" ref={box} />;
+  return <div className={`mapbox ${onMapClick ? "clickable" : ""}`} ref={box} />;
 }

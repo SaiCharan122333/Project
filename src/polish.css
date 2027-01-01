@@ -1,5 +1,9 @@
 /* Little details: type, focus, motion and small screens */
-:root { --display: "Outfit", "Segoe UI Variable", system-ui, sans-serif; accent-color: var(--btn); scrollbar-color: var(--btn) transparent; }
+:root { --display: "Outfit", "Segoe UI Variable", system-ui, sans-serif; accent-color: var(--btn); scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent) 45%, transparent) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--btn); }
 html { scroll-behavior: smooth; scroll-padding-top: 90px; }
 h1, h2, h3, .brand, .card strong { font-family: var(--display); letter-spacing: -0.02em; text-wrap: balance; }
 h1 { line-height: 1.05; }
@@ -22,9 +26,11 @@ main h1, .filters, .results li { animation: none; }
 .skip:focus { top: 16px; left: 16px; }
 footer { max-width: 900px; margin: 0 auto; padding: 8px 24px 32px; text-align: center; font-size: 0.9rem; opacity: 0.8; }
 footer a { color: inherit; }
-@media (max-width: 700px) {
-  nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
-  nav a, .signout { flex: none; white-space: nowrap; }
+@media (max-width: 780px) {
+  nav { flex-wrap: wrap; gap: 6px; padding: 8px 10px; width: calc(100% - 16px); border-radius: 22px; }
+  .nav-brand { margin-right: auto; }
+  .nav-links { order: 3; flex: 0 0 100%; justify-content: space-between; gap: 2px; padding-top: 6px; border-top: 1px solid var(--line); }
+  .nav-links a { padding: 6px 7px; font-size: 0.78rem; }
   .mapbox { height: 300px; }
 }
 

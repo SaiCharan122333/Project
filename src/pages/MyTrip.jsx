@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { usePreferences } from "../context/PreferencesContext";
 import Banner from "./Banner";
 import BookingForm from "./BookingForm";
+import Nearby from "./Nearby";
 import "./search.css";
 
 const steps = [
@@ -12,7 +14,7 @@ const steps = [
 
 // Counts up or down until it reaches the new total
 function useCountUp(target) {
-  const [value, setValue] = useState(0);
+  const [value, setValue] = useState(target);
   useEffect(() => {
     if (value === target) return;
     const timer = setTimeout(() => {
@@ -25,38 +27,45 @@ function useCountUp(target) {
 }
 
 function Budget({ total }) {
-  const [budget, setBudget] = useState(() => Number(localStorage.getItem("budget")) || 15000);
-  const used = budget > 0 ? Math.min(100, (total / budget) * 100) : 100;
-  const gap = Math.abs(budget - total).toLocaleString("en-IN");
+  const { fmt, convert, currencyInfo } = usePreferences();
+  const [budgetInr, setBudgetInr] = useState(() => Number(localStorage.getItem("budget")) || 25000);
+  const used = budgetInr > 0 ? Math.min(100, (total / budgetInr) * 100) : 100;
+  const gapInr = Math.abs(budgetInr - total);
 
   function change(e) {
-    setBudget(Number(e.target.value));
-    localStorage.setItem("budget", e.target.value);
+    const entered = Math.max(0, Number(e.target.value));
+    const nextInr = entered / (currencyInfo.rate || 1); // keep decimals so typing is not rewritten
+    setBudgetInr(nextInr);
+    localStorage.setItem("budget", String(nextInr));
   }
 
   return (
     <div className="budget">
       <label>
-        Your budget (₹)
-        <input type="number" min="1" value={budget} onChange={change} />
+        Your budget ({currencyInfo.symbol.trim()})
+        <input
+          type="number"
+          min="1"
+          value={Math.round(convert(budgetInr))}
+          onChange={change}
+        />
       </label>
       <div className="bar">
-        <div className={total > budget ? "over" : ""} style={{ width: `${used}%` }} />
+        <div className={total > budgetInr ? "over" : ""} style={{ width: `${used}%` }} />
       </div>
-      <p>{total > budget ? `Over budget by ₹${gap}` : `₹${gap} left`}</p>
+      <p>{total > budgetInr ? `Over budget by ${fmt(gapInr)}` : `${fmt(gapInr)} left`}</p>
     </div>
   );
 }
 
 export default function MyTrip({ trip, onRemove, onClear }) {
+  const { fmt } = usePreferences();
   const [booking, setBooking] = useState(null);
   const [leaving, setLeaving] = useState(null);
 
-  // Add up the price of everything in the trip
   const total = trip.reduce((sum, item) => sum + item.price, 0);
   const shownTotal = useCountUp(total);
 
-  // Let the card slide away before removing it
   function remove(id) {
     setLeaving(id);
     setTimeout(() => {
@@ -74,7 +83,12 @@ export default function MyTrip({ trip, onRemove, onClear }) {
   }
 
   if (booking) {
+    // One list for each different drop location in the booking
+    const drops = new Map(
+      booking.items.filter((item) => item.drop).map((item) => [`${item.drop.lat},${item.drop.lng}`, item.drop])
+    );
     return (
+      <>
       <div className="confirmed">
         <div className="party" aria-hidden="true">
           {["🎉", "✈️", "🏨", "🚕", "🎊"].map((emoji, i) => (
@@ -83,9 +97,11 @@ export default function MyTrip({ trip, onRemove, onClear }) {
         </div>
         <h1>Booking confirmed</h1>
         <p>Thank you, {booking.name}. Your booking ID is <strong>{booking.id}</strong>.</p>
-        <p>Travel date: {booking.date}. Total: ₹{booking.total.toLocaleString("en-IN")}.</p>
+        <p>Travel date: {booking.date}. Total: {fmt(booking.total)}.</p>
         <Link className="button" to="/">Back to home</Link>
       </div>
+      {[...drops].map(([key, drop]) => <Nearby key={key} drop={drop} />)}
+      </>
     );
   }
 
@@ -116,12 +132,12 @@ export default function MyTrip({ trip, onRemove, onClear }) {
                   <strong>{item.title}</strong>
                   <p>{item.type}</p>
                 </div>
-                <span>₹{item.price.toLocaleString("en-IN")}</span>
+                <span>{fmt(item.price)}</span>
                 <button onClick={() => remove(item.id)}>Remove</button>
               </li>
             ))}
           </ul>
-          <h2>Total: ₹{shownTotal.toLocaleString("en-IN")}</h2>
+          <h2>Total: {fmt(shownTotal)}</h2>
           <Budget total={total} />
           <BookingForm onBook={book} />
         </>
