@@ -267,3 +267,6 @@ main:has(.skyway) { max-width: 1240px; }
 @media (max-width: 640px) {
   .cab-form { grid-template-columns: 1fr; }
 }
+
+/* Banners without a moving icon need space below the heading */
+.banner:not(:has(.track)) { padding-bottom: 20px; }
